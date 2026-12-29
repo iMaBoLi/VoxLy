@@ -147,7 +147,8 @@ registry = "$($servers[$Mirror][3])"
         Push-Location $repo
         try {
             $gradle = '.\gradlew.bat'
-            $gradleArgs = @('--build-cache', 'assembleRelease')
+            # No daemon: a daemon outlives Stop and keeps Cargo locked for the next build.
+            $gradleArgs = @('--no-daemon', '--build-cache', 'assembleRelease')
             if ($Mirror -ne 'official') {
                 # Same version as gradle/wrapper/gradle-wrapper.properties.
                 $home8 = "$env:LOCALAPPDATA\VoxLy\gradle-8.10.2"
