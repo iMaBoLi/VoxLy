@@ -3,7 +3,9 @@ package ir.voxly.app.overlay
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Shader
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -44,12 +46,21 @@ class MicBubble(context: Context, private val onDrag: (dx: Int, dy: Int) -> Unit
     override fun onDraw(canvas: Canvas) {
         val c = width / 2f
         paint.color = if (recording) 0xFFFF5A5F.toInt() else 0xFF7C6CFF.toInt()
+        paint.shader = null
         if (recording) {
             paint.alpha = 70
             canvas.drawCircle(c, c, (28 + 12 * level) * dp, paint)
             paint.alpha = 255
         }
+        val end = if (recording) 0xFFC2307A.toInt() else 0xFFC24BB4.toInt()
+        paint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), paint.color, end, Shader.TileMode.CLAMP)
         canvas.drawCircle(c, c, 28 * dp, paint)
+        paint.shader = null
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2 * dp
+        paint.color = 0xFF4FE3F5.toInt()
+        canvas.drawCircle(c, c, 28 * dp, paint)
+        paint.style = Paint.Style.FILL
         if (recording) {
             paint.color = 0xFFFFFFFF.toInt()
             val half = 9 * dp

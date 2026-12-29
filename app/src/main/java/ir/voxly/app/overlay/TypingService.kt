@@ -13,6 +13,9 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import ir.voxly.app.asr.Dictation
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.asr.engineConfig
@@ -33,6 +36,17 @@ import kotlinx.coroutines.launch
  * with the keyboard and stops with it. The floating microphone pauses and resumes.
  */
 class TypingService : AccessibilityService() {
+    /** What the "Other apps" screen shows; the service and the app share one process. */
+    companion object {
+        var connected by mutableStateOf(false)
+            private set
+        var status by mutableStateOf("")
+            private set
+
+        /** True while the practice box inside VoxLy has focus. */
+        @Volatile var practicing = false
+    }
+
     private val scope = MainScope()
     private var job: Job? = null
     private var bubble: MicBubble? = null
@@ -42,6 +56,8 @@ class TypingService : AccessibilityService() {
     private val windowManager get() = getSystemService(WindowManager::class.java)
 
     override fun onServiceConnected() {
+        connected = true
+        status = "Service started"
         if (bubble != null) return
         val place = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -104,11 +120,11 @@ class TypingService : AccessibilityService() {
         if (!keyboard) paused = false
         val running = job?.isActive == true
         if (running && stopping) return // sync runs again when it has finished
-        val field = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        val field = focusedField()
         val action = autoAction(
             auto = SettingsStore(this).load().autoListen,
             keyboard = keyboard,
-            editable = field != null && field.isEditable && field.packageName != packageName,
+            editable = field != null && (field.packageName != packageName || practicing),
             password = field?.isPassword == true,
             paused = paused,
             running = running,
@@ -121,9 +137,15 @@ class TypingService : AccessibilityService() {
         }
     }
 
+    /** Some apps only report the focused box through the active window. */
+    private fun focusedField(): AccessibilityNodeInfo? =
+        findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+            ?: rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+
     override fun onInterrupt() = Dictation.stop()
 
     override fun onDestroy() {
+        connected = false
         if (job?.isActive == true) Dictation.stop()
         scope.cancel()
         bubble?.let { windowManager.removeView(it) }
@@ -132,7 +154,7 @@ class TypingService : AccessibilityService() {
     }
 
     private fun showOrHide() {
-        val needed = job?.isActive == true || keyboardOpen()
+        val needed = job?.isActive == true || keyboardOpen() || SettingsStore(this).load().alwaysBubble
         bubble?.visibility = if (needed) View.VISIBLE else View.GONE
     }
 
@@ -141,6 +163,7 @@ class TypingService : AccessibilityService() {
         if (job?.isActive == true) return
         fun refuse(message: String) {
             paused = true
+            status = message
             if (byHand) say(message)
         }
         val view = bubble ?: return
@@ -151,13 +174,15 @@ class TypingService : AccessibilityService() {
             return refuse("Open VoxLy and allow the microphone first")
         }
         if (!store.isInstalled(model)) return refuse("Open VoxLy and download a model first")
-        val field = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (field == null || !field.isEditable || field.isPassword) return refuse("Tap a text field first")
+        val field = focusedField()
+        if (field == null || field.isPassword) return refuse("Tap a text field first")
 
         val writer = FieldWriter(field)
         this.writer = writer
         stopping = false
         view.recording = true
+        status = "Listening"
+        var peak = 0f
         job = scope.launch {
             val heard = MutableStateFlow(Transcript())
             var result = Write.Done
@@ -172,7 +197,12 @@ class TypingService : AccessibilityService() {
                     Dictation.run(
                         engineConfig(settings, store, model),
                         onReady = {},
-                        onLevel = { view.post { view.level = it } },
+                        onLevel = {
+                            view.post {
+                                view.level = it
+                                if (it > peak) peak = it
+                            }
+                        },
                         onText = { heard.value = it },
                     )
                 } finally {
@@ -180,19 +210,32 @@ class TypingService : AccessibilityService() {
                 }
                 type(last)
                 when (result) {
-                    Write.Done -> {}
-                    Write.Changed -> if (!settings.autoListen) say("Dictation stopped: the text field changed")
+                    Write.Done -> status = when {
+                        last.fullText.isNotBlank() -> "Typed into ${field.packageName}"
+                        peak < 0.01f -> "Android gave the microphone only silence"
+                        else -> "Heard sound but no words; check the language"
+                    }
+                    Write.Changed -> {
+                        status = "The text field changed"
+                        if (!settings.autoListen) say("Dictation stopped: the text field changed")
+                    }
                     Write.Unsupported -> {
                         paused = true
                         val clip = ClipData.newPlainText("VoxLy", last.fullText.trim())
                         getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                        say("This app doesn't allow typing. Copied, so you can paste it.")
+                        if (field.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
+                            status = "Pasted into ${field.packageName}"
+                        } else {
+                            status = "${field.packageName} doesn't allow typing"
+                            say("This app doesn't allow typing. Copied, so you can paste it.")
+                        }
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 paused = true
+                status = "Transcription stopped: ${e.message}"
                 say("Transcription stopped: ${e.message}")
             } finally {
                 view.recording = false
