@@ -16,6 +16,7 @@ import android.widget.Toast
 import ir.voxly.app.asr.Dictation
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.asr.engineConfig
+import ir.voxly.app.asr.spoken
 import ir.voxly.app.data.SettingsStore
 import ir.voxly.app.models.Catalog
 import ir.voxly.app.models.ModelStore
@@ -95,7 +96,7 @@ class TypingService : AccessibilityService() {
             var result = Write.Done
             fun type(transcript: Transcript) {
                 if (result != Write.Done) return
-                result = writer.write(transcript.fullText.trim())
+                result = writer.write(spoken(transcript.fullText.trim(), settings.voiceCommands))
                 if (result != Write.Done) Dictation.stop()
             }
             try {

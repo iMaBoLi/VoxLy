@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,7 +43,7 @@ fun HistoryScreen(vm: MainViewModel, padding: PaddingValues, openHome: () -> Uni
         return
     }
     var query by rememberSaveable { mutableStateOf("") }
-    val shown = vm.history.filter { it.text.contains(query.trim(), ignoreCase = true) }
+    val shown = vm.history.filter { it.text.contains(query.trim(), ignoreCase = true) }.sortedByDescending { it.pinned }
     LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search history") }, singleLine = true)
@@ -71,6 +72,13 @@ fun HistoryScreen(vm: MainViewModel, padding: PaddingValues, openHome: () -> Uni
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        IconButton(onClick = { vm.saveHistory(vm.history.map { if (it == entry) it.copy(pinned = !it.pinned) else it }) }) {
+                            Icon(
+                                Icons.Rounded.Star,
+                                if (entry.pinned) "Unpin" else "Pin",
+                                tint = if (entry.pinned) VoiceViolet else MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
                         IconButton(onClick = { share(context, entry.text) }) { Icon(Icons.Rounded.Share, "Share") }
                         IconButton(onClick = { vm.saveHistory(vm.history - entry) }) { Icon(Icons.Rounded.Delete, "Delete") }
                     }

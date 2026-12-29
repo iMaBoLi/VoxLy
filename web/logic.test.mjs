@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { Transcript, fieldWriter, hotwords, joined, parseCatalog, relativeTime } from './public/logic.js';
+import { Transcript, fieldWriter, hotwords, joined, parseCatalog, relativeTime, spoken } from './public/logic.js';
 
 const w = (t, j = false) => ({ t, j });
 
@@ -62,4 +62,12 @@ test('relative times read like Android', () => {
   assert.equal(relativeTime(now - 90_000, now), '1 minute ago');
   assert.equal(relativeTime(now - 2 * 3600_000, now), '2 hours ago');
   assert.equal(relativeTime(now - 30 * 3600_000, now), 'Yesterday');
+});
+
+test('spoken commands become punctuation and new lines, in English and Persian', () => {
+  assert.equal(spoken('hello new line world'), 'hello\nworld');
+  assert.equal(spoken('One. New paragraph. Two'), 'One.\n\nTwo');
+  assert.equal(spoken('are you there question mark'), 'are you there?');
+  assert.equal(spoken('سلام خط جدید خوبی علامت سوال'), 'سلام\nخوبی؟');
+  assert.equal(spoken('a brand new linear model'), 'a brand new linear model');
 });

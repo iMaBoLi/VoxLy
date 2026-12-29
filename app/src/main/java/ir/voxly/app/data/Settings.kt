@@ -10,6 +10,7 @@ data class Settings(
     val fontSize: Float = 22f,
     val keepScreenOn: Boolean = true,
     val theme: String = "system",
+    val voiceCommands: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -25,6 +26,7 @@ class SettingsStore(context: Context) {
             fontSize = prefs.getFloat("fontSize", d.fontSize),
             keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
             theme = prefs.getString("theme", d.theme)!!,
+            voiceCommands = prefs.getBoolean("voiceCommands", d.voiceCommands),
         )
     }
 
@@ -32,6 +34,6 @@ class SettingsStore(context: Context) {
         .putString("modelId", s.modelId).putString("lang", s.lang)
         .putBoolean("highAccuracy", s.highAccuracy).putString("hotwords", s.hotwords)
         .putFloat("fontSize", s.fontSize).putBoolean("keepScreenOn", s.keepScreenOn)
-        .putString("theme", s.theme)
+        .putString("theme", s.theme).putBoolean("voiceCommands", s.voiceCommands)
         .apply()
 }

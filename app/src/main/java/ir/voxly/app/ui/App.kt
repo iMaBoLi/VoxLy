@@ -3,6 +3,12 @@
 package ir.voxly.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,10 +50,14 @@ fun App(vm: MainViewModel) {
             vm.message = null
         }
     }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Aurora(vm.level, vm.recording == Recording.Listening, Modifier.matchParentSize())
     Scaffold(
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (screen == Screen.Home) VoxLogo(Modifier.size(34.dp), active = vm.recording == Recording.Listening)
@@ -74,5 +84,6 @@ fun App(vm: MainViewModel) {
             Screen.History -> HistoryScreen(vm, padding, openHome = { screen = Screen.Home })
             Screen.Settings -> SettingsScreen(vm, padding)
         }
+    }
     }
 }

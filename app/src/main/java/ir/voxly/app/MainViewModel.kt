@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.voxly.app.asr.Dictation
 import ir.voxly.app.asr.engineConfig
+import ir.voxly.app.asr.spoken
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.data.Entry
 import ir.voxly.app.data.History
@@ -89,7 +90,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 message = "Transcription stopped: ${e.message}"
             } finally {
-                val said = live.fullText.trim()
+                val said = spoken(live.fullText.trim(), settings.voiceCommands)
                 if (said.isNotEmpty()) {
                     text = joined(text, said)
                     saveHistory(listOf(Entry(System.currentTimeMillis(), said)) + history)

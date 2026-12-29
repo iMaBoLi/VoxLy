@@ -8,6 +8,20 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.speech.tts.TextToSpeech
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.voxly.app.MainViewModel
 import ir.voxly.app.Recording
+import ir.voxly.app.asr.spoken
 import kotlinx.coroutines.launch
 
 @Composable
@@ -110,16 +125,23 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
 
     Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 20.dp)) {
         val language = vm.model.languages.find { it.code == vm.settings.lang } ?: vm.model.languages.first()
-        AssistChip(
-            onClick = openModels,
-            enabled = !busy,
-            label = { Text(language.title) },
-            leadingIcon = { Icon(Icons.Rounded.Translate, "Choose language") },
-        )
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            AssistChip(
+                onClick = openModels,
+                enabled = !busy,
+                label = { Text(language.title) },
+                leadingIcon = { Icon(Icons.Rounded.Translate, "Choose language") },
+            )
+            ReadAloud(vm, enabled = !busy && vm.text.isNotBlank())
+        }
         Surface(
             Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+            border = BorderStroke(
+                if (busy) 2.dp else 1.dp,
+                Brush.linearGradient(listOf(VoiceCyan, VoiceViolet, RecordRed).map { it.copy(alpha = if (busy) 1f else 0.35f) }),
+            ),
         ) {
             Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 if (vm.ready) TranscriptView(vm) else FirstRun(vm, openModels)
@@ -131,10 +153,10 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
                 Recording.Idle -> when {
                     !vm.ready -> ""
                     vm.text.isBlank() -> "Tap to speak"
-                    else -> "${vm.text.trim().split(Regex("\\s+")).size} words"
+                    else -> "${wordCount(vm.text)} words · ${vm.text.length} characters"
                 }
                 Recording.Preparing -> "Loading model…"
-                Recording.Listening -> "Listening  %d:%02d".format(seconds / 60, seconds % 60)
+                Recording.Listening -> "Listening  %d:%02d · %d words".format(seconds / 60, seconds % 60, wordCount(vm.live.fullText))
                 Recording.Finishing -> "Finishing…"
             },
             Modifier.align(Alignment.CenterHorizontally),
@@ -187,14 +209,15 @@ private fun TranscriptView(vm: MainViewModel) {
                 cursorBrush = SolidColor(colors.primary),
             )
         } else {
-            val settled = vm.live.committedText
+            val settled = spoken(vm.live.committedText, vm.settings.voiceCommands)
+            val full = spoken(vm.live.fullText, vm.settings.voiceCommands)
             val solid = vm.joined(vm.text, settled)
-            val whole = vm.joined(vm.text, vm.live.fullText)
+            val whole = vm.joined(vm.text, full)
             Text(
                 buildAnnotatedString {
                     append(if (settled.isEmpty()) vm.text else solid)
                     val from = if (settled.isEmpty()) vm.text.trimEnd().length else solid.length
-                    if (vm.live.fullText.isNotEmpty() && from <= whole.length) {
+                    if (full.isNotEmpty() && from <= whole.length) {
                         withStyle(SpanStyle(color = colors.onSurface.copy(alpha = 0.5f))) { append(whole.substring(from)) }
                     }
                 },
@@ -219,12 +242,17 @@ private fun Actions(vm: MainViewModel, snackbar: SnackbarHostState, record: () -
             vm.message = if (saved) "File saved" else "Couldn't save the file"
         }
     }
-    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-        IconButton(enabled = enabled, onClick = {
+    Surface(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        shape = RoundedCornerShape(40.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f),
+    ) {
+    Row(Modifier.padding(horizontal = 6.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+        DockButton(Icons.Rounded.ContentCopy, "Copy", VoiceCyan, enabled) {
             clipboard.setText(AnnotatedString(vm.text))
             vm.message = "Copied"
-        }) { Icon(Icons.Rounded.ContentCopy, "Copy") }
-        IconButton(enabled = enabled, onClick = { share(context, vm.text) }) { Icon(Icons.Rounded.Share, "Share") }
+        }
+        DockButton(Icons.Rounded.Share, "Share", VoiceViolet, enabled) { share(context, vm.text) }
         VoiceOrb(vm.level, recording = busy && vm.recording != Recording.Finishing, enabled = vm.ready && vm.recording != Recording.Finishing, onClick = record) {
             when (vm.recording) {
                 Recording.Finishing -> CircularProgressIndicator()
@@ -232,10 +260,8 @@ private fun Actions(vm: MainViewModel, snackbar: SnackbarHostState, record: () -
                 else -> Icon(Icons.Rounded.Stop, "Stop recording", Modifier.size(36.dp), tint = Color.White)
             }
         }
-        IconButton(enabled = enabled, onClick = { save.launch("voxly-${System.currentTimeMillis()}.txt") }) {
-            Icon(Icons.Rounded.SaveAlt, "Save file")
-        }
-        IconButton(enabled = enabled, onClick = {
+        DockButton(Icons.Rounded.SaveAlt, "Save", VoiceViolet, enabled) { save.launch("voxly-${System.currentTimeMillis()}.txt") }
+        DockButton(Icons.Rounded.DeleteSweep, "Clear", RecordRed, enabled) {
             val removed = vm.text
             vm.text = ""
             scope.launch {
@@ -243,9 +269,52 @@ private fun Actions(vm: MainViewModel, snackbar: SnackbarHostState, record: () -
                     vm.text = vm.joined(removed, vm.text).trimEnd()
                 }
             }
-        }) { Icon(Icons.Rounded.DeleteSweep, "Clear") }
+        }
+    }
     }
 }
+
+@Composable
+private fun RowScope.DockButton(icon: ImageVector, label: String, tint: Color, enabled: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.38f).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(tint.copy(alpha = 0.18f)), Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** Reads the text with the phone's own speech voice; tap again to stop. */
+@Composable
+private fun ReadAloud(vm: MainViewModel, enabled: Boolean) {
+    val context = LocalContext.current
+    var ready by remember { mutableStateOf(false) }
+    val tts = remember { TextToSpeech(context.applicationContext) { ready = it == TextToSpeech.SUCCESS } }
+    DisposableEffect(Unit) { onDispose { tts.shutdown() } }
+    LaunchedEffect(enabled) { if (!enabled) tts.stop() }
+    AssistChip(
+        onClick = {
+            if (tts.isSpeaking) {
+                tts.stop()
+            } else if (tts.setLanguage(Locale.forLanguageTag(vm.settings.lang)) < TextToSpeech.LANG_AVAILABLE) {
+                vm.message = "This phone has no voice for the chosen language"
+            } else {
+                tts.speak(vm.text.take(TextToSpeech.getMaxSpeechInputLength()), TextToSpeech.QUEUE_FLUSH, null, "voxly")
+            }
+        },
+        enabled = enabled && ready,
+        label = { Text("Read aloud") },
+        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.VolumeUp, null) },
+    )
+}
+
+private fun wordCount(text: String) = text.split(Regex("\\s+")).count { it.isNotEmpty() }
+
+
 
 fun share(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)

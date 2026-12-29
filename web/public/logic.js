@@ -62,3 +62,13 @@ export function relativeTime(time, now = Date.now()) {
   if (days < 7) return plural(days, 'day');
   return new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+
+/** Spoken commands (asr/Commands.kt). */
+const commands = [
+  ['new paragraph|پاراگراف جدید', '\n\n'], ['new line|خط جدید', '\n'],
+  ['question mark', '?'], ['exclamation mark', '!'], ['علامت سوال', '؟'], ['علامت تعجب', '!'],
+];
+export const spoken = (text) => commands.reduce((out, [words, mark]) => {
+  const after = mark.startsWith('\n') ? '[ \\t]*' : '';
+  return out.replace(new RegExp(`[ \\t]*(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])[.,!?،؟]?${after}`, 'giu'), mark);
+}, text);

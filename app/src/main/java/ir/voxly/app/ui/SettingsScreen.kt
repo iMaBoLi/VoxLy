@@ -51,6 +51,9 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues) {
         Toggle("High accuracy", "More accurate, uses more battery. Turn off on a slow phone.", s.highAccuracy) {
             vm.update(s.copy(highAccuracy = it))
         }
+        Toggle("Voice commands", "Say \"new line\", \"new paragraph\" or \"question mark\" (Persian too).", s.voiceCommands) {
+            vm.update(s.copy(voiceCommands = it))
+        }
         Toggle("Keep screen on while recording", null, s.keepScreenOn) { vm.update(s.copy(keepScreenOn = it)) }
         OutlinedTextField(
             value = s.hotwords,
