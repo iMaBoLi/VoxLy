@@ -1,6 +1,7 @@
 package ir.voxly.app.asr
 
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -31,10 +32,11 @@ object Dictation {
     private var loaded: List<String> = emptyList()
     private var threads = 0
 
-    @Volatile private var recording = false
+    // One flag per run, so a run that is still finishing cannot switch off the next one.
+    @Volatile private var current: AtomicBoolean? = null
 
     fun stop() {
-        recording = false
+        current?.set(false)
     }
 
     /**
@@ -47,7 +49,7 @@ object Dictation {
         onLevel: (Float) -> Unit,
         onText: (Transcript) -> Unit,
     ): Transcript {
-        recording = true
+        val recording = AtomicBoolean(true).also { current = it }
         return lock.withLock { withContext(engine) {
             load(config)
             val session = NativeAsr.newSession(
@@ -60,7 +62,7 @@ object Dictation {
                 coroutineScope {
                     launch(Dispatchers.IO) {
                         try {
-                            record({ recording }) {
+                            record({ recording.get() }) {
                                 onLevel(level(it))
                                 audio.trySend(it)
                             }
@@ -76,7 +78,7 @@ object Dictation {
                 }
                 transcript.apply(NativeAsr.finish(session)).also(onText)
             } finally {
-                recording = false
+                recording.set(false)
                 NativeAsr.freeSession(session)
             }
         } }

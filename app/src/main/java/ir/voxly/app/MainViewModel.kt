@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.voxly.app.asr.Dictation
-import ir.voxly.app.asr.EngineConfig
+import ir.voxly.app.asr.engineConfig
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.data.Entry
 import ir.voxly.app.data.History
@@ -73,14 +73,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun start() {
         if (!ready) return
-        val config = EngineConfig(
-            asrPath = models.file(model.asset).path,
-            vadPath = models.file(Catalog.vad).path,
-            paraPath = models.file(Catalog.paragraphs).path,
-            lang = settings.lang,
-            highAccuracy = settings.highAccuracy,
-            hotwords = settings.hotwords.split('\n', ',', '،').map { it.trim() }.filter { it.isNotEmpty() },
-        )
+        val config = engineConfig(settings, models, model)
         recording = Recording.Preparing
         live = Transcript()
         viewModelScope.launch {
@@ -152,5 +145,5 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun scanInstalled() = Catalog.models.filter(models::isInstalled).map { it.id }.toSet()
 
-    override fun onCleared() = Dictation.stop()
+    override fun onCleared() = stop()
 }
