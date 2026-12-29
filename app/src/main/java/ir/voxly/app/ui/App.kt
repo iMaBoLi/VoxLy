@@ -1,33 +1,36 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package ir.voxly.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import ir.voxly.app.Recording
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,9 +38,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import ir.voxly.app.MainViewModel
+import ir.voxly.app.Recording
 
-enum class Screen(val title: String) { Home("VoxLy"), Models("Models"), History("History"), Settings("Settings") }
+enum class Screen(val title: String) {
+    Home("VoxLy"), Models("Languages"), History("Recent"), Apps("Other apps"), Settings("Settings")
+}
 
 @Composable
 fun App(vm: MainViewModel) {
@@ -51,39 +64,80 @@ fun App(vm: MainViewModel) {
         }
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-    Aurora(vm.level, vm.recording == Recording.Listening, Modifier.matchParentSize())
-    Scaffold(
-        containerColor = Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (screen == Screen.Home) VoxLogo(Modifier.size(34.dp), active = vm.recording == Recording.Listening)
-                        Text(screen.title)
-                    }
-                },
-                navigationIcon = {
-                    if (screen != Screen.Home) {
-                        IconButton(onClick = { screen = Screen.Home }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                    }
-                },
-                actions = {
-                    if (screen == Screen.Home) {
-                        IconButton(onClick = { screen = Screen.History }) { Icon(Icons.Rounded.History, "History") }
-                        IconButton(onClick = { screen = Screen.Settings }) { Icon(Icons.Rounded.Settings, "Settings") }
-                    }
-                },
-            )
-        },
-    ) { padding: PaddingValues ->
-        when (screen) {
-            Screen.Home -> HomeScreen(vm, padding, snackbar, openModels = { screen = Screen.Models })
-            Screen.Models -> ModelsScreen(vm, padding)
-            Screen.History -> HistoryScreen(vm, padding, openHome = { screen = Screen.Home })
-            Screen.Settings -> SettingsScreen(vm, padding)
+        Aurora(vm.level, vm.recording == Recording.Listening, Modifier.matchParentSize())
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            snackbarHost = { SnackbarHost(snackbar) { VoxSnackbar(it) } },
+            topBar = {
+                Header(screen, vm.recording == Recording.Listening, back = { screen = Screen.Home }, settings = { screen = Screen.Settings })
+            },
+        ) { padding: PaddingValues ->
+            AnimatedContent(
+                screen,
+                transitionSpec = { (fadeIn() + slideInVertically { it / 12 }) togetherWith fadeOut() },
+                label = "screen",
+            ) { shown ->
+                when (shown) {
+                    Screen.Home -> HomeScreen(vm, padding, snackbar, open = { screen = it })
+                    Screen.Models -> ModelsScreen(vm, padding)
+                    Screen.History -> HistoryScreen(vm, padding, openHome = { screen = Screen.Home })
+                    Screen.Apps -> AppsScreen(vm, padding, openModels = { screen = Screen.Models })
+                    Screen.Settings -> SettingsScreen(vm, padding)
+                }
+            }
         }
     }
+}
+
+/** A dark banner of its own, the same in both themes. */
+@Composable
+private fun Header(screen: Screen, listening: Boolean, back: () -> Unit, settings: () -> Unit) {
+    val shape = RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)
+    Box(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF12153A), Color(0xFF332A80), Color(0xFF161944))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color.Transparent, VoiceViolet)), shape),
+    ) {
+        Row(
+            Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+        ) {
+            if (screen == Screen.Home) {
+                VoxLogo(Modifier.size(54.dp), active = listening)
+                Column(Modifier.weight(1f)) {
+                    Wordmark()
+                    Text("Speak, and it types", color = Color(0xFFB9BEE8), style = MaterialTheme.typography.labelMedium)
+                }
+                SettingsButton(settings)
+            } else {
+                HeaderButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+                Text(screen.title, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                VoxLogo(Modifier.size(40.dp), active = listening)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        Modifier.size(50.dp).pressable(onClick = onClick).clip(shape).background(Color(0x1FFFFFFF))
+            .border(1.dp, Brush.linearGradient(listOf(VoiceCyan, Color.Transparent, RecordRed)), shape),
+        Alignment.Center,
+    ) { content() }
+}
+
+/** The gear turns once before Settings opens. */
+@Composable
+private fun SettingsButton(open: () -> Unit) {
+    var turns by remember { mutableStateOf(0f) }
+    val angle by animateFloatAsState(
+        turns, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        label = "gear", finishedListener = { open() },
+    )
+    HeaderButton(onClick = { turns += 120f }) {
+        Icon(Icons.Rounded.Settings, "Settings", Modifier.size(26.dp).graphicsLayer { rotationZ = angle }, tint = Color.White)
     }
 }
