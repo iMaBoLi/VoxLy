@@ -1,19 +1,14 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- A speech bubble (you talk), a V-shaped voice wave, and a text cursor (it types). -->
-    <path android:pathData="M46,30H62C72,30 80,38 80,48V54C80,64 72,72 62,72H50L35,80L38,69C32,66 28,60.5 28,54V48C28,38 36,30 46,30Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:startX="28" android:startY="30" android:endX="80" android:endY="78" android:type="linear">
-                <item android:offset="0" android:color="#35D0E5" />
-                <item android:offset="0.55" android:color="#7C6CFF" />
-                <item android:offset="1" android:color="#FF5A5F" />
+    <!-- Five voice bars whose ends draw a V. -->
+    <path android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M32,39V49M43,39V62M54,43V73M65,39V62M76,39V49">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="30" android:startY="34" android:endX="78" android:endY="76">
+                <item android:offset="0" android:color="#FF4FE3F5" />
+                <item android:offset="0.5" android:color="#FF9D91FF" />
+                <item android:offset="1" android:color="#FFFF6B7A" />
             </gradient>
         </aapt:attr>
     </path>
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M39,42V52" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M46,44V58" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M53,48V64" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M60,44V58" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M69,42V60M66,42H72M66,60H72" />
 </vector>
