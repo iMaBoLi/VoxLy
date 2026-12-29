@@ -11,8 +11,11 @@ class FieldWriter(val field: AccessibilityNodeInfo) {
     private val after: String
     private var last: String
     private var previous: String
+    private var placeholder: String? = null
 
     init {
+        val shown = field.text?.toString().orEmpty()
+        if (isPlaceholder(shown)) placeholder = shown
         val text = read()
         val start = field.textSelectionStart.takeIf { it in 0..text.length } ?: text.length
         val end = field.textSelectionEnd.takeIf { it in 0..text.length } ?: start
@@ -35,11 +38,7 @@ class FieldWriter(val field: AccessibilityNodeInfo) {
         val text = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, next) }
         if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text)) return Write.Unsupported
         val cursor = before.length + said.length
-        val selection = Bundle().apply {
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, cursor)
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, cursor)
-        }
-        field.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selection)
+        select(cursor, cursor)
         previous = last
         last = next
         return Write.Done
@@ -52,5 +51,33 @@ class FieldWriter(val field: AccessibilityNodeInfo) {
         return current != last && current != previous
     }
 
-    private fun read() = if (field.isShowingHintText) "" else field.text?.toString().orEmpty()
+    private fun read(): String {
+        val shown = field.text?.toString().orEmpty()
+        return if (field.isShowingHintText || shown == placeholder) "" else shown
+    }
+
+    /**
+     * Grey words such as "Message" that some apps report as if they were typed. They are not really in the box,
+     * so the cursor refuses to move behind them; typed text lets it.
+     */
+    private fun isPlaceholder(shown: String): Boolean {
+        if (shown.isEmpty()) return false
+        if (field.isShowingHintText || shown == field.hintText?.toString()) return true
+        val start = field.textSelectionStart
+        val end = field.textSelectionEnd
+        // Only short text with no cursor inside it is probed, so a real draft is never taken for a placeholder.
+        if (start > 0 || end == shown.length || shown.length > 60) return false
+        if (field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_SELECTION }) return false
+        if (!select(shown.length, shown.length)) return true
+        if (start >= 0 && end >= 0) select(start, end)
+        return false
+    }
+
+    private fun select(start: Int, end: Int) = field.performAction(
+        AccessibilityNodeInfo.ACTION_SET_SELECTION,
+        Bundle().apply {
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, start)
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, end)
+        },
+    )
 }
