@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="Demo: tap a message box, speak, and the words are typed live">
+<style>
+text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#EAEDF8}
+.w{opacity:0;animation:w 8s infinite}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 1.6s ease-out infinite}
+.sent{opacity:0;animation:sent 8s infinite}
+.field{animation:field 8s infinite}
+@keyframes w{0%{opacity:0}3%,62%{opacity:1}66%,100%{opacity:0}}
+@keyframes field{0%,62%{opacity:1}66%,100%{opacity:0}}
+@keyframes sent{0%,64%{opacity:0;transform:translateY(20px)}70%,96%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ring{from{transform:scale(1);opacity:.8}to{transform:scale(1.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.w{opacity:1}.ring{opacity:0}}
+</style>
+<rect width="720" height="300" rx="28" fill="#0D1230"/>
+<rect x="40" y="36" width="300" height="52" rx="22" fill="#192444"/><text x="62" y="69" font-size="20">How are you doing?</text>
+<g class="sent"><rect x="300" y="108" width="380" height="52" rx="22" fill="#342A8C"/><text x="322" y="141" font-size="20">Great, see you at six tonight.</text></g>
+<rect x="40" y="214" width="560" height="56" rx="28" fill="#192444" stroke="#7C6CFF" stroke-width="2"/>
+<g class="field"><text x="68" y="249" font-size="21"><tspan class="w" style="animation-delay:0.0s">Great, </tspan><tspan class="w" style="animation-delay:0.6s">see </tspan><tspan class="w" style="animation-delay:1.2s">you </tspan><tspan class="w" style="animation-delay:1.8s">at </tspan><tspan class="w" style="animation-delay:2.4s">six </tspan><tspan class="w" style="animation-delay:3.0s">tonight. </tspan></text></g>
+<circle class="ring" cx="646" cy="242" r="30" fill="none" stroke="#FF5A5F" stroke-width="3"/><circle cx="646" cy="242" r="30" fill="#FF5A5F"/><rect x="636" y="232" width="20" height="20" rx="4" fill="#fff"/>
+</svg>
