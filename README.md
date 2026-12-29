@@ -15,7 +15,7 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
   <img src="docs/demo.svg" alt="Tap a message box, speak, and the words are typed live" width="100%">
 </p>
 
-> **Status:** version 0.1. The Android code has not been compiled or tested yet; try the features in the web test version below.
+> **Status:** version 0.1. The Android code has not been compiled or tested yet.
 
 ## Features
 
@@ -40,16 +40,6 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 4. Open a chat, tap the text field and speak. No button needed.
 
 Listening runs while the keyboard is open. Tap the floating microphone to pause it, drag it anywhere, or turn off **Listen automatically** in Settings. It never types into password fields.
-
-## Web test version
-
-The same engine and screens in a browser (`web/`). Audio is recognized in the browser; models come from Hugging Face.
-
-On Railway: New Project, Deploy from GitHub repo, pick this repository (the root `Dockerfile` is detected), then Settings, Networking, Generate Domain. The microphone needs https, which that domain has.
-
-Locally: `docker build -t voxly-web . && docker run -p 8080:8080 voxly-web`. Tests: `node --test web/logic.test.mjs`.
-
-It is a port of the Kotlin code, so Android-only bugs do not show here, and typing into other apps is tried in a built-in test chat.
 
 ## Build
 

@@ -8,6 +8,6 @@ private val commands = listOf(
     Regex("[ \\t]*(?<![\\p{L}\\p{N}])(?:$words)(?![\\p{L}\\p{N}])[.,!?،؟]?$after", RegexOption.IGNORE_CASE) to mark
 }
 
-/** Turns spoken commands such as "new line" into the mark itself. Ported in web/public/logic.js. */
+/** Turns spoken commands such as "new line" into the mark itself. */
 fun spoken(text: String, on: Boolean): String =
     if (!on) text else commands.fold(text) { out, (pattern, mark) -> pattern.replace(out) { mark } }

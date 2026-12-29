@@ -2,7 +2,7 @@ package ir.voxly.app.overlay
 
 enum class Auto { Start, Stop, Keep }
 
-/** What hands-free typing does next. Ported in web/public/logic.js, where it is tested. */
+/** What hands-free typing does next. */
 fun autoAction(
     auto: Boolean, keyboard: Boolean, editable: Boolean, password: Boolean,
     paused: Boolean, running: Boolean, sameField: Boolean,

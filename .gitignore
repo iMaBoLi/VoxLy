@@ -5,4 +5,3 @@ local.properties
 .idea/
 app/src/main/jniLibs/
 native/target/
-web/engine/target/
