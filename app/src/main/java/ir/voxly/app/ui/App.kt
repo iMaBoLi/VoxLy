@@ -24,7 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import ir.voxly.app.MainViewModel
 
-enum class Screen(val title: String) { Home("VoxLy"), Models("مدل‌ها"), History("تاریخچه"), Settings("تنظیمات") }
+enum class Screen(val title: String) { Home("VoxLy"), Models("Models"), History("History"), Settings("Settings") }
 
 @Composable
 fun App(vm: MainViewModel) {
@@ -44,13 +44,13 @@ fun App(vm: MainViewModel) {
                 title = { Text(screen.title) },
                 navigationIcon = {
                     if (screen != Screen.Home) {
-                        IconButton(onClick = { screen = Screen.Home }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "بازگشت") }
+                        IconButton(onClick = { screen = Screen.Home }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
                     }
                 },
                 actions = {
                     if (screen == Screen.Home) {
-                        IconButton(onClick = { screen = Screen.History }) { Icon(Icons.Rounded.History, "تاریخچه") }
-                        IconButton(onClick = { screen = Screen.Settings }) { Icon(Icons.Rounded.Settings, "تنظیمات") }
+                        IconButton(onClick = { screen = Screen.History }) { Icon(Icons.Rounded.History, "History") }
+                        IconButton(onClick = { screen = Screen.Settings }) { Icon(Icons.Rounded.Settings, "Settings") }
                     }
                 },
             )

@@ -40,7 +40,7 @@ fun ModelsScreen(vm: MainViewModel, padding: PaddingValues) {
     val shown = Catalog.models.filter { model -> model.languages.any { query in it.title || it.code.startsWith(query, true) } }
     LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
         item {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("جستجوی زبان") }, singleLine = true)
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search languages") }, singleLine = true)
         }
         items(shown, key = Model::id) { model ->
             val installed = model.id in vm.installed
@@ -49,19 +49,19 @@ fun ModelsScreen(vm: MainViewModel, padding: PaddingValues) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(model.languages.joinToString("، ") { it.title }, style = MaterialTheme.typography.titleMedium)
+                            Text(model.languages.joinToString(", ") { it.title }, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                if (installed) "نصب شده" else megabytes(model.asset.size),
+                                if (installed) "Installed" else megabytes(model.asset.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         when {
-                            progress != null -> IconButton(onClick = { vm.cancelDownload(model) }) { Icon(Icons.Rounded.Close, "لغو دانلود") }
+                            progress != null -> IconButton(onClick = { vm.cancelDownload(model) }) { Icon(Icons.Rounded.Close, "Cancel download") }
                             installed -> IconButton(enabled = vm.recording == Recording.Idle, onClick = { vm.delete(model) }) {
-                                Icon(Icons.Rounded.Delete, "حذف مدل")
+                                Icon(Icons.Rounded.Delete, "Delete model")
                             }
-                            else -> IconButton(onClick = { vm.download(model) }) { Icon(Icons.Rounded.Download, "دانلود مدل") }
+                            else -> IconButton(onClick = { vm.download(model) }) { Icon(Icons.Rounded.Download, "Download model") }
                         }
                     }
                     if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())

@@ -94,7 +94,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = "تبدیل گفتار متوقف شد: ${e.message}"
+                message = "Transcription stopped: ${e.message}"
             } finally {
                 val said = live.fullText.trim()
                 if (said.isNotEmpty()) {
@@ -130,7 +130,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = "دانلود ناتمام ماند. اینترنت را بررسی کن و دوباره بزن تا ادامه پیدا کند. (${e.message})"
+                message = "Download didn't finish. Check your connection and tap again to resume. (${e.message})"
             } finally {
                 downloads.remove(model.id)
             }

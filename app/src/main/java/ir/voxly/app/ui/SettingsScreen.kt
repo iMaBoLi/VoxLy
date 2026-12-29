@@ -31,33 +31,33 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues) {
         Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Toggle("دقت بالا", "دقیق‌تر است و باتری بیشتری مصرف می‌کند. برای گوشی ضعیف خاموشش کن.", s.highAccuracy) {
+        Toggle("High accuracy", "More accurate, uses more battery. Turn off on a slow phone.", s.highAccuracy) {
             vm.update(s.copy(highAccuracy = it))
         }
-        Toggle("روشن ماندن صفحه هنگام ضبط", null, s.keepScreenOn) { vm.update(s.copy(keepScreenOn = it)) }
+        Toggle("Keep screen on while recording", null, s.keepScreenOn) { vm.update(s.copy(keepScreenOn = it)) }
         OutlinedTextField(
             value = s.hotwords,
             onValueChange = { vm.update(s.copy(hotwords = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("کلمات کلیدی") },
-            supportingText = { Text("نام‌ها و اصطلاحاتی که باید درست نوشته شوند؛ هر خط یکی.") },
+            label = { Text("Keywords") },
+            supportingText = { Text("Names and terms to spell correctly, one per line.") },
             enabled = true,
             minLines = 3,
         )
         Column {
-            Text("اندازه متن")
+            Text("Text size")
             Slider(value = s.fontSize, onValueChange = { vm.update(s.copy(fontSize = it)) }, valueRange = 16f..36f)
         }
         Column {
-            Text("ظاهر")
+            Text("Theme")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((value, title) in listOf("system" to "مثل گوشی", "light" to "روشن", "dark" to "تیره")) {
+                for ((value, title) in listOf("system" to "System", "light" to "Light", "dark" to "Dark")) {
                     FilterChip(selected = s.theme == value, onClick = { vm.update(s.copy(theme = value)) }, label = { Text(title) })
                 }
             }
         }
         Text(
-            "صدا از گوشی بیرون نمی‌رود؛ اینترنت فقط برای دانلود مدل است. VoxLy با مجوز GPL-3.0 و بر پایه tinyasr ساخته شده.",
+            "Audio never leaves your phone; internet is only used to download models. VoxLy is GPL-3.0, built on tinyasr.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -84,7 +84,7 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
             vm.toggleRecording()
         } else {
             scope.launch {
-                val answer = snackbar.showSnackbar("برای تبدیل گفتار، اجازه میکروفون لازم است", actionLabel = "تنظیمات")
+                val answer = snackbar.showSnackbar("Microphone permission is needed to transcribe", actionLabel = "Settings")
                 if (answer == SnackbarResult.ActionPerformed) openAppSettings(context)
             }
         }
@@ -103,7 +103,7 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
             onClick = openModels,
             enabled = !busy,
             label = { Text(language.title) },
-            leadingIcon = { Icon(Icons.Rounded.Translate, "انتخاب زبان") },
+            leadingIcon = { Icon(Icons.Rounded.Translate, "Choose language") },
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (vm.ready) TranscriptView(vm) else FirstRun(vm, openModels)
@@ -111,10 +111,10 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
         Waveform(vm.levels, Modifier.fillMaxWidth().height(48.dp))
         Text(
             when (vm.recording) {
-                Recording.Idle -> if (vm.ready) "برای صحبت بزن" else ""
-                Recording.Preparing -> "در حال آماده‌سازی مدل…"
-                Recording.Listening -> "گوش می‌دهم…"
-                Recording.Finishing -> "در حال نهایی کردن…"
+                Recording.Idle -> if (vm.ready) "Tap to speak" else ""
+                Recording.Preparing -> "Loading model…"
+                Recording.Listening -> "Listening…"
+                Recording.Finishing -> "Finishing…"
             },
             Modifier.align(Alignment.CenterHorizontally),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -126,18 +126,18 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
 @Composable
 private fun FirstRun(vm: MainViewModel, openModels: () -> Unit) {
     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-        Text("صدایت روی همین گوشی متن می‌شود", style = MaterialTheme.typography.headlineSmall)
+        Text("Your voice becomes text on this phone", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "مدل ${vm.model.languages.first().title} را یک بار دانلود کن (${megabytes(vm.model.asset.size)}). بعد از آن اینترنت لازم نیست.",
+            "Download the ${vm.model.languages.first().title} model once (${megabytes(vm.model.asset.size)}). After that, no internet is needed.",
             Modifier.padding(vertical = 12.dp),
         )
         val progress = vm.downloads[vm.model.id]
         if (progress == null) {
-            Button(onClick = { vm.download(vm.model) }) { Text("دانلود مدل") }
+            Button(onClick = { vm.download(vm.model) }) { Text("Download model") }
         } else {
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
         }
-        IconButton(onClick = openModels) { Icon(Icons.Rounded.Translate, "زبان‌های دیگر") }
+        IconButton(onClick = openModels) { Icon(Icons.Rounded.Translate, "Other languages") }
     }
 }
 
@@ -157,7 +157,7 @@ private fun TranscriptView(vm: MainViewModel) {
     }
     Box(Modifier.fillMaxSize().verticalScroll(scroll).padding(vertical = 12.dp)) {
         if (vm.recording == Recording.Idle) {
-            if (vm.text.isEmpty()) Text("دکمه را بزن و صحبت کن. متن همین‌جا نوشته می‌شود.", style = style.copy(color = colors.outline))
+            if (vm.text.isEmpty()) Text("Tap the button and speak. The text appears here.", style = style.copy(color = colors.outline))
             BasicTextField(
                 value = vm.text,
                 onValueChange = { vm.text = it },
@@ -214,15 +214,15 @@ private fun Actions(vm: MainViewModel, snackbar: SnackbarHostState, record: () -
             val saved = runCatching {
                 context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(vm.text.toByteArray()) }
             }.isSuccess
-            vm.message = if (saved) "فایل ذخیره شد" else "فایل ذخیره نشد"
+            vm.message = if (saved) "File saved" else "Couldn't save the file"
         }
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
         IconButton(enabled = enabled, onClick = {
             clipboard.setText(AnnotatedString(vm.text))
-            vm.message = "کپی شد"
-        }) { Icon(Icons.Rounded.ContentCopy, "کپی") }
-        IconButton(enabled = enabled, onClick = { share(context, vm.text) }) { Icon(Icons.Rounded.Share, "اشتراک‌گذاری") }
+            vm.message = "Copied"
+        }) { Icon(Icons.Rounded.ContentCopy, "Copy") }
+        IconButton(enabled = enabled, onClick = { share(context, vm.text) }) { Icon(Icons.Rounded.Share, "Share") }
         FloatingActionButton(
             onClick = { if (vm.ready) record() },
             modifier = Modifier.size(80.dp),
@@ -232,22 +232,22 @@ private fun Actions(vm: MainViewModel, snackbar: SnackbarHostState, record: () -
         ) {
             when (vm.recording) {
                 Recording.Finishing -> CircularProgressIndicator(color = Color.White)
-                Recording.Idle -> Icon(Icons.Rounded.Mic, "شروع ضبط", Modifier.size(36.dp))
-                else -> Icon(Icons.Rounded.Stop, "توقف ضبط", Modifier.size(36.dp))
+                Recording.Idle -> Icon(Icons.Rounded.Mic, "Start recording", Modifier.size(36.dp))
+                else -> Icon(Icons.Rounded.Stop, "Stop recording", Modifier.size(36.dp))
             }
         }
         IconButton(enabled = enabled, onClick = { save.launch("voxly-${System.currentTimeMillis()}.txt") }) {
-            Icon(Icons.Rounded.SaveAlt, "ذخیره فایل")
+            Icon(Icons.Rounded.SaveAlt, "Save file")
         }
         IconButton(enabled = enabled, onClick = {
             val removed = vm.text
             vm.text = ""
             scope.launch {
-                if (snackbar.showSnackbar("متن پاک شد", actionLabel = "برگرداندن") == SnackbarResult.ActionPerformed) {
+                if (snackbar.showSnackbar("Text cleared", actionLabel = "Undo") == SnackbarResult.ActionPerformed) {
                     vm.text = vm.joined(removed, vm.text).trimEnd()
                 }
             }
-        }) { Icon(Icons.Rounded.DeleteSweep, "پاک کردن") }
+        }) { Icon(Icons.Rounded.DeleteSweep, "Clear") }
     }
 }
 
@@ -260,4 +260,4 @@ private fun openAppSettings(context: Context) {
     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
 }
 
-fun megabytes(bytes: Long) = "${bytes / 1_000_000} مگابایت"
+fun megabytes(bytes: Long) = "${bytes / 1_000_000} MB"

@@ -1,35 +1,34 @@
-# VoxLy: طراحی
+# VoxLy: design
 
-## هدف
-اپ اندروید تبدیل گفتار به متن، کاملاً آفلاین. مدل TinyASR یک بار دانلود می‌شود و بعد متن در حین صحبت زنده نوشته می‌شود. اولویت: دقت، سرعت، رابط زیبا.
+## Goal
+An Android speech-to-text app that works fully offline. A TinyASR model is downloaded once; text then appears live while you speak. Priorities: accuracy, speed, a good interface.
 
-## روش‌ها
-| روش | خوبی | بدی |
+## Approaches
+| Approach | For | Against |
 |---|---|---|
-| **۱. Kotlin + Jetpack Compose + کتابخانه Rust خود tinyasr (انتخاب‌شده)** | سریع‌ترین و دقیق‌ترین | نیاز به NDK و Rust برای ساخت |
-| ۲. WebView + نسخه وب | ساده | کند، میکروفون ضعیف |
-| ۳. Flutter | iOS بعداً | لایه اضافه |
+| **1. Kotlin + Jetpack Compose + tinyasr's Rust library (chosen)** | fastest, most accurate | needs the NDK and Rust to build |
+| 2. WebView with the web version | simple | slow, weak microphone access |
+| 3. Flutter | iOS later | extra layer |
 
-## محدوده
-- اندروید ۸+ (API 26)، فقط arm64-v8a.
-- متن زنده: نهایی پررنگ، موقت کم‌رنگ.
-- مدل‌ها: دانلود/حذف هر زبان، پیشرفت، ادامه دانلود، بررسی SHA-256. فارسی بالای لیست.
-- قابلیت‌ها: موج صدای زنده، کلمات کلیدی (افزایش دقت نام‌ها و اصطلاحات)، پاراگراف‌بندی خودکار، تاریخچه، ویرایش، کپی، اشتراک‌گذاری، ذخیره فایل متنی، حالت دقت بالا/کم‌مصرف، اندازه متن، روشن نگه داشتن صفحه، تم روشن/تیره، رابط فارسی راست‌به‌چپ.
-- خارج از محدوده فعلی: تبدیل فایل صوتی، ترجمه، تشخیص خودکار زبان، iOS.
+## Scope
+- Android 8+ (API 26), arm64-v8a only.
+- Live text: final words solid, provisional words faint.
+- Models: per-language download and delete, progress, resume, SHA-256 check. Persian is the default.
+- Features: live waveform, keywords, automatic paragraphs, history, editing, copy, share, save to file, high-accuracy switch, text size, keep screen on, light and dark themes, typing into other apps. English interface.
+- Out of scope: audio file transcription, translation, language detection, iOS.
 
-تغییر نسبت به طرح اولیه: تاریخچه، کلمات کلیدی و پاراگراف‌بندی اضافه شد.
+## Architecture
+- `native/`: Rust library (`libvoxly_asr.so`) exposing JNI over `tinyasr` (copied into `native/tinyasr/` at commit `8bdecc4`).
+- Audio: `AudioRecord`, 16 kHz mono float, `VOICE_RECOGNITION` source.
+- A dedicated engine thread pinned to the big cores; recording runs on its own thread so no audio is lost.
+- Models come from `huggingface.co/TelegramMessenger/TinyASR` at revision `fd84d0d9d53869464859e521b7e783ddae89f056`.
+- The internet is used only to download models.
+- Typing into other apps: an accessibility service draws a floating microphone and writes into the focused text field. A custom keyboard was the alternative; it would replace the user's keyboard.
 
-## معماری
-- `native/`: کتابخانه Rust (`libvoxly_asr.so`) با JNI روی `tinyasr` (کد آن در `native/tinyasr/` با commit ثابت `8bdecc4` کپی می‌شود).
-- صدا: `AudioRecord` با ۱۶ کیلوهرتز مونو float، منبع `VOICE_RECOGNITION`.
-- یک رشته اختصاصی موتور، چسبیده به هسته‌های قوی؛ رشته ضبط جداست تا هیچ صدایی گم نشود.
-- مدل‌ها از `huggingface.co/TelegramMessenger/TinyASR` با revision ثابت `fd84d0d9d53869464859e521b7e783ddae89f056`.
-- اینترنت فقط برای دانلود مدل.
+## Look
+- Ink `#111A33`, record coral `#FF5A5F`, voice gradient cyan `#35D0E5` to violet `#7C6CFF`.
+- Font: Vazirmatn (OFL), which covers Latin and Persian.
+- Signature: the voice itself, a pulsing orb and a flowing wave. Everything else stays quiet.
 
-## ظاهر
-- رنگ‌ها: کاغذ `#F5F7FA` / جوهر `#101828`؛ تیره `#0E1422` / `#E6EAF2`؛ ضبط `#DC2626`؛ موج `#2563EB`.
-- فونت: وزیرمتن (OFL).
-- امضای طراحی: متن صفحه اصلی است؛ کلمه موقت کم‌رنگ می‌آید و جوهری می‌شود. موج صدا بالای دکمه ضبط. بقیه ساکت و ساده.
-
-## مجوز
-tinyasr و مدل‌ها GPL-3.0 هستند، پس کل اپ GPL-3.0 و متن‌باز است.
+## License
+tinyasr and its models are GPL-3.0, so the whole app is GPL-3.0 and open source.

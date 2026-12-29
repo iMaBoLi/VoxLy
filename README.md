@@ -1,14 +1,14 @@
 # VoxLy
 
-تبدیل گفتار به متن روی گوشی اندروید، کاملاً آفلاین، با مدل‌های [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). متن در حین صحبت زنده نوشته می‌شود.
+Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). Text appears live while you speak.
 
-**وضعیت: کد نوشته شده ولی هنوز کامپایل و تست نشده است.**
+**Status: the code is written but has not been compiled or tested yet.**
 
-## قابلیت‌ها
-متن زنده، موج صدا، ده‌ها زبان (فارسی پیش‌فرض)، کلمات کلیدی، پاراگراف‌بندی، تاریخچه، ویرایش، کپی، اشتراک‌گذاری، ذخیره فایل، حالت دقت بالا، تم روشن و تیره.
+## Features
+Live text, waveform, dozens of languages (Persian by default), keywords, paragraphs, history, editing, copy, share, save to file, high-accuracy mode, light and dark themes.
 
-## ساخت
-لازم است: JDK 17، Android SDK 35، NDK 27.2.12479018، Rust 1.85 یا بالاتر.
+## Build
+Requires JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85 or newer.
 
 ```sh
 rustup target add aarch64-linux-android
@@ -16,7 +16,7 @@ cargo install cargo-ndk
 ./gradlew assembleRelease
 ```
 
-خروجی: `app/build/outputs/apk/release/app-release.apk` (اندروید ۸ به بالا، ۶۴ بیتی).
+Output: `app/build/outputs/apk/release/app-release.apk` (Android 8+, 64-bit).
 
-## مجوز
-GPL-3.0 (فایل `LICENSE`). [tinyasr](https://github.com/dkaraush/tinyasr) در `native/tinyasr/` با همین مجوز. فونت وزیرمتن با [SIL OFL](docs/OFL-Vazirmatn.txt).
+## License
+GPL-3.0 (see `LICENSE`). [tinyasr](https://github.com/dkaraush/tinyasr) is included in `native/tinyasr/` under the same license. Vazirmatn font: [SIL OFL](docs/OFL-Vazirmatn.txt).

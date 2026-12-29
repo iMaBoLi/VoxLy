@@ -33,7 +33,7 @@ import ir.voxly.app.Recording
 fun HistoryScreen(vm: MainViewModel, padding: PaddingValues, openHome: () -> Unit) {
     val context = LocalContext.current
     if (vm.history.isEmpty()) {
-        Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { Text("هر ضبط بعد از توقف این‌جا می‌ماند.") }
+        Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { Text("Each recording is kept here after you stop.") }
         return
     }
     LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -61,8 +61,8 @@ fun HistoryScreen(vm: MainViewModel, padding: PaddingValues, openHome: () -> Uni
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        IconButton(onClick = { share(context, entry.text) }) { Icon(Icons.Rounded.Share, "اشتراک‌گذاری") }
-                        IconButton(onClick = { vm.saveHistory(vm.history - entry) }) { Icon(Icons.Rounded.Delete, "حذف") }
+                        IconButton(onClick = { share(context, entry.text) }) { Icon(Icons.Rounded.Share, "Share") }
+                        IconButton(onClick = { vm.saveHistory(vm.history - entry) }) { Icon(Icons.Rounded.Delete, "Delete") }
                     }
                 }
             }
