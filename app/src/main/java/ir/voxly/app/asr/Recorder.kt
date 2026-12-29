@@ -7,7 +7,7 @@ import android.media.MediaRecorder
 
 const val SAMPLE_RATE = 16_000
 
-/** Reads the microphone in 100 ms chunks until [keepGoing] is false. Blocking; the caller holds RECORD_AUDIO. */
+/** Reads the microphone in 50 ms chunks until [keepGoing] is false. Blocking; the caller holds RECORD_AUDIO. */
 @SuppressLint("MissingPermission")
 fun record(keepGoing: () -> Boolean, onChunk: (FloatArray) -> Unit) {
     val format = AudioFormat.ENCODING_PCM_FLOAT
@@ -20,7 +20,7 @@ fun record(keepGoing: () -> Boolean, onChunk: (FloatArray) -> Unit) {
         check(recorder.state == AudioRecord.STATE_INITIALIZED) { "microphone unavailable" }
         recorder.startRecording()
         check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "microphone busy" }
-        val buffer = FloatArray(SAMPLE_RATE / 10)
+        val buffer = FloatArray(SAMPLE_RATE / 20)
         while (keepGoing()) {
             val read = recorder.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
             check(read >= 0) { "microphone read failed ($read)" }

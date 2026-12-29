@@ -51,15 +51,11 @@ object Dictation {
     ): Transcript {
         val recording = AtomicBoolean(true).also { current = it }
         return lock.withLock { withContext(engine) {
-            load(config)
-            val session = NativeAsr.newSession(
-                models, config.lang, if (config.highAccuracy) 4 else 1, !config.highAccuracy,
-                config.hotwords.toTypedArray(),
-            )
+            val audio = Channel<FloatArray>(Channel.UNLIMITED)
+            var session = 0L
             try {
-                var transcript = Transcript()
-                val audio = Channel<FloatArray>(Channel.UNLIMITED)
                 coroutineScope {
+                    // The microphone opens first: words spoken while the model loads wait in the queue.
                     launch(Dispatchers.IO) {
                         try {
                             record({ recording.get() }) {
@@ -70,19 +66,32 @@ object Dictation {
                             audio.close()
                         }
                     }
-                    onReady()
-                    for (chunk in audio) {
-                        transcript = transcript.apply(NativeAsr.push(session, chunk))
-                        onText(transcript)
+                    var transcript = Transcript()
+                    try {
+                        load(config)
+                        session = NativeAsr.newSession(
+                            models, config.lang, if (config.highAccuracy) 4 else 1, !config.highAccuracy,
+                            config.hotwords.toTypedArray(),
+                        )
+                        onReady()
+                        for (chunk in audio) {
+                            transcript = transcript.apply(NativeAsr.push(session, chunk))
+                            onText(transcript)
+                        }
+                    } finally {
+                        recording.set(false) // a failure here must also close the microphone
                     }
+                    transcript.apply(NativeAsr.finish(session)).also(onText)
                 }
-                transcript.apply(NativeAsr.finish(session)).also(onText)
             } finally {
                 recording.set(false)
-                NativeAsr.freeSession(session)
+                if (session != 0L) NativeAsr.freeSession(session)
             }
         } }
     }
+
+    /** Loads the model ahead of time, so the first words appear sooner. A failure surfaces on the next [run]. */
+    suspend fun preload(config: EngineConfig) = lock.withLock { withContext(engine) { runCatching { load(config) } } }
 
     /** Frees the loaded model, e.g. before its files are deleted. */
     suspend fun unload() = lock.withLock { withContext(engine) { free() } }

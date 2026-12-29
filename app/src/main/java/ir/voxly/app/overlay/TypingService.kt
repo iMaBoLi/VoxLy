@@ -72,6 +72,14 @@ class TypingService : AccessibilityService() {
         view.visibility = View.GONE
         bubble = view
         windowManager.addView(view, place)
+        preload()
+    }
+
+    private fun preload() {
+        val settings = SettingsStore(this).load()
+        val store = ModelStore(File(filesDir, "models"))
+        val model = Catalog.models.find { it.id == settings.modelId } ?: Catalog.models.first()
+        if (store.isInstalled(model)) scope.launch { Dictation.preload(engineConfig(settings, store, model)) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {

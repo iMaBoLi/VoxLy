@@ -53,6 +53,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val model: Model get() = Catalog.models.find { it.id == settings.modelId } ?: Catalog.models.first()
     val ready: Boolean get() = model.id in installed
 
+    init {
+        preload()
+    }
+
+    private fun preload() {
+        if (!ready) return
+        val config = engineConfig(settings, models, model)
+        viewModelScope.launch { Dictation.preload(config) }
+    }
+
     fun update(new: Settings) {
         settings = new
         settingsStore.save(new)
@@ -110,7 +120,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun select(model: Model, lang: String) {
-        if (recording == Recording.Idle) update(settings.copy(modelId = model.id, lang = lang))
+        if (recording != Recording.Idle) return
+        update(settings.copy(modelId = model.id, lang = lang))
+        preload()
     }
 
     fun download(model: Model) {
