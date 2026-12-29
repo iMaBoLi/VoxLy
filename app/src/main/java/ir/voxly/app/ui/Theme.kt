@@ -41,7 +41,7 @@ private val Dark = darkColorScheme(
 )
 
 private val Vazirmatn = FontFamily(
-    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map {
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold, FontWeight.ExtraBold).map {
         Font(R.font.vazirmatn, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
     },
 )

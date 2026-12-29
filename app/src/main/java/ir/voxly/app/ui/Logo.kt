@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+
 package ir.voxly.app.ui
 
 import androidx.compose.animation.core.LinearEasing
@@ -6,6 +8,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -13,43 +17,53 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.sin
 
-private const val BUBBLE = "M46,30H62C72,30 80,38 80,48V54C80,64 72,72 62,72H50L35,80L38,69C32,66 28,60.5 28,54V48C28,38 36,30 46,30Z"
-private val bubble = PathParser().parsePathString(BUBBLE).toPath()
+private val Neon = listOf(Color(0xFF4FE3F5), Color(0xFF9D91FF), Color(0xFFFF6B7A))
 
-/** The app logo, drawn like res/drawable/ic_launcher_foreground.xml. While [active] the voice bars move. */
+/** The app mark inside a turning light ring, like the launcher icon. The bars move faster while [active]. */
 @Composable
 fun VoxLogo(modifier: Modifier, active: Boolean = false) {
-    val phase = if (active) {
-        val talk = rememberInfiniteTransition(label = "logo")
-        val value by talk.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(900, easing = LinearEasing)), label = "bars")
-        value
-    } else {
-        0f
-    }
+    val motion = rememberInfiniteTransition(label = "logo")
+    val turn by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "ring")
+    val phase by motion.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(if (active) 700 else 2400, easing = LinearEasing)), label = "bars")
     Canvas(modifier.semantics { contentDescription = "VoxLy" }) {
-        val unit = size.minDimension / 56f // the logo fills x 26..82, y 27..83 of the 108 grid
-        scale(unit, unit, Offset.Zero) {
-            translate(-26f, -27f) {
-                drawPath(bubble, Brush.linearGradient(listOf(VoiceCyan, VoiceViolet, RecordRed), Offset(28f, 30f), Offset(80f, 78f)))
-                fun line(x1: Float, y1: Float, x2: Float, y2: Float, width: Float) =
-                    drawLine(Color.White, Offset(x1, y1), Offset(x2, y2), width, StrokeCap.Round)
-                listOf(Triple(39f, 42f, 52f), Triple(46f, 44f, 58f), Triple(53f, 48f, 64f), Triple(60f, 44f, 58f))
-                    .forEachIndexed { i, (x, top, bottom) ->
-                        val grow = if (active) 3f * sin(phase + i * 1.4f) else 0f
-                        line(x, top - grow, x, bottom + grow, 4.5f)
-                    }
-                line(69f, 42f, 69f, 60f, 3f)
-                line(66f, 42f, 72f, 42f, 3f)
-                line(66f, 60f, 72f, 60f, 3f)
-            }
+        val side = size.minDimension
+        drawCircle(Color(0xFF0B0E26), side / 2)
+        rotate(turn) {
+            drawCircle(Brush.sweepGradient(Neon + Neon.first(), center), side / 2 - side * 0.03f, style = Stroke(side * 0.05f))
+        }
+        val bars = floatArrayOf(-.02f, .08f, .2f, .08f, -.02f) // bottom edge of each bar: a V
+        val brush = Brush.linearGradient(Neon, Offset(side * .2f, side * .25f), Offset(side * .8f, side * .75f))
+        bars.forEachIndexed { i, low ->
+            val x = side * (0.26f + 0.12f * i)
+            val grow = side * (if (active) 0.07f else 0.025f) * sin(phase + i * 1.3f)
+            drawLine(brush, Offset(x, side * 0.36f - grow), Offset(x, side * (0.55f + low) + grow), side * 0.08f, StrokeCap.Round)
         }
     }
+}
+
+/** "VoxLy" with light sweeping through the letters. */
+@Composable
+fun Wordmark() {
+    val motion = rememberInfiniteTransition(label = "word")
+    val x by motion.animateFloat(0f, 600f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "sweep")
+    val brush = Brush.linearGradient(
+        listOf(Color.White, Neon[0], Neon[1], Neon[2], Color.White),
+        start = Offset(x, 0f), end = Offset(x + 300f, 60f), tileMode = TileMode.Repeated,
+    )
+    Text(
+        "VoxLy",
+        style = MaterialTheme.typography.headlineSmall.copy(
+            brush = brush, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp,
+        ),
+    )
 }
