@@ -1,13 +1,40 @@
-# VoxLy
+<p align="center">
+  <img src="docs/banner.svg" alt="VoxLy: speak, and it types. Offline speech-to-text for Android." width="100%">
+</p>
 
-Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). Text appears live while you speak.
+<p align="center">
+  <img alt="Version 0.1.2" src="https://img.shields.io/badge/version-0.1.2-7C6CFF">
+  <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-35D0E5">
+  <img alt="Offline" src="https://img.shields.io/badge/works-offline-111A33">
+  <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-FF5A5F">
+</p>
 
-**Status: the code is written but has not been compiled or tested yet.**
+Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). Download a model once; after that your voice never leaves the phone.
+
+> **Status:** the code is written but has not been compiled or tested yet.
 
 ## Features
-Live text, waveform, dozens of languages (Persian by default), keywords, paragraphs, history, editing, copy, share, save to file, high-accuracy mode, light and dark themes.
+
+| | |
+|---|---|
+| 🎙️ **Live text** | words appear while you speak |
+| 💬 **Type into other apps** | a floating microphone writes into Telegram or any text field |
+| 🌍 **Dozens of languages** | Persian by default |
+| 🌊 **Voice UI** | pulsing record button and a wave that follows your voice |
+| 📝 **Notes** | paragraphs, keywords, editing, searchable history, copy, share, save |
+| ⚙️ **Your way** | high-accuracy mode, text size, light and dark themes |
+
+## Type into other apps
+
+1. In VoxLy, download a model.
+2. Open **Settings → Type into other apps → Turn on**, allow the microphone, then enable *VoxLy voice typing* in Accessibility.
+3. On Android 13+, if it is greyed out: **App info → ⋮ → Allow restricted settings**.
+4. Open a chat, tap the text field, tap the floating microphone and speak.
+
+The button shows while the keyboard is open. Drag it anywhere. It never types into password fields.
 
 ## Build
+
 Requires JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85 or newer.
 
 ```sh
@@ -16,7 +43,8 @@ cargo install cargo-ndk
 ./gradlew assembleRelease
 ```
 
-Output: `app/build/outputs/apk/release/app-release.apk` (Android 8+, 64-bit).
+Output: `app/build/outputs/apk/release/app-release.apk` (64-bit).
 
 ## License
+
 GPL-3.0 (see `LICENSE`). [tinyasr](https://github.com/dkaraush/tinyasr) is included in `native/tinyasr/` under the same license. Vazirmatn font: [SIL OFL](docs/OFL-Vazirmatn.txt).
