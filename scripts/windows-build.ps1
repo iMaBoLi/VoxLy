@@ -9,6 +9,17 @@ function Run($exe) {
     & $exe @args
     if ($LASTEXITCODE -ne 0) { throw "$exe failed with exit code $LASTEXITCODE" }
 }
+# Downloads can drop on a weak or filtered network; rustup resumes the partial file on the next try.
+function Retry($exe) {
+    for ($i = 1; ; $i++) {
+        try { Run $exe @args; return }
+        catch {
+            if ($i -ge 10) { throw }
+            Write-Host "Download failed, trying again ($i/10)..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 5
+        }
+    }
+}
 function Update-Path {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
         [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:USERPROFILE\.cargo\bin"
@@ -46,13 +57,13 @@ if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
     $init = "$env:TEMP\rustup-init.exe"
     Invoke-WebRequest 'https://win.rustup.rs/x86_64' -OutFile $init
     $env:RUSTUP_INIT_SKIP_PATH_CHECK = 'yes'   # allow an older MSI Rust to be installed too
-    Run $init -y --profile minimal --default-toolchain stable
+    Retry $init -y --profile minimal --default-toolchain stable
     Update-Path
 }
-if (-not (rustup toolchain list | Select-String '^stable')) { Run rustup toolchain install stable --profile minimal }
+if (-not (rustup toolchain list | Select-String '^stable')) { Retry rustup toolchain install stable --profile minimal }
 $env:RUSTUP_TOOLCHAIN = 'stable'
-Run rustup target add aarch64-linux-android
-if (-not (Get-Command cargo-ndk -ErrorAction SilentlyContinue)) { Run cargo install cargo-ndk }
+Retry rustup target add aarch64-linux-android
+if (-not (Get-Command cargo-ndk -ErrorAction SilentlyContinue)) { Retry cargo install cargo-ndk }
 
 Step '2/5 Installing the Android SDK and NDK'
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
@@ -70,7 +81,7 @@ if (-not (Test-Path $sdkmanager)) {
 $parts = 'platforms\android-35', 'build-tools\34.0.0', 'ndk\27.2.12479018'
 if ($parts | Where-Object { -not (Test-Path "$sdk\$_\source.properties") }) {
     (1..50 | ForEach-Object { 'y' }) | & $sdkmanager --licenses | Out-Null
-    Run $sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'ndk;27.2.12479018'
+    Retry $sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'ndk;27.2.12479018'
 }
 
 Step '3/5 Updating the source from GitHub'
