@@ -27,7 +27,7 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 - Grey placeholders such as "Message" are no longer typed into other apps
 - Voice typing in other apps has an on/off switch
 - Much fuller settings: accuracy, microphone, text cleanup, colour themes, and undo for the last recording
-- The application ID is now `com.imaboli.voxl`, so it installs beside an older VoxLy; the read-aloud button is gone
+- The application ID is now `com.imaboli.voxly`, so it installs beside an older VoxLy; the read-aloud button is gone
 
 ## New in 0.2.1
 
