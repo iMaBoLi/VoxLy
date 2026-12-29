@@ -32,6 +32,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    lint { checkReleaseBuilds = false }   // no checks during the release build, it is much faster
 }
 
 // Needs: rustup target add aarch64-linux-android && cargo install cargo-ndk

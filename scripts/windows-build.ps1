@@ -41,8 +41,15 @@ $vc = if (Test-Path $vswhere) { & $vswhere -products * -requires Microsoft.Visua
 if (-not $vc) {
     Install-Package 'Microsoft.VisualStudio.2022.BuildTools' @('--override', '--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended')
 }
-if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) { Install-Package 'Rustlang.Rustup' }
-Run rustup toolchain install stable --profile minimal
+# winget's Rustup package can fail with exit code 1 and hide the reason, so run the official installer.
+if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
+    $init = "$env:TEMP\rustup-init.exe"
+    Invoke-WebRequest 'https://win.rustup.rs/x86_64' -OutFile $init
+    $env:RUSTUP_INIT_SKIP_PATH_CHECK = 'yes'   # allow an older MSI Rust to be installed too
+    Run $init -y --profile minimal --default-toolchain stable
+    Update-Path
+}
+if (-not (rustup toolchain list | Select-String '^stable')) { Run rustup toolchain install stable --profile minimal }
 $env:RUSTUP_TOOLCHAIN = 'stable'
 Run rustup target add aarch64-linux-android
 if (-not (Get-Command cargo-ndk -ErrorAction SilentlyContinue)) { Run cargo install cargo-ndk }
@@ -60,8 +67,11 @@ if (-not (Test-Path $sdkmanager)) {
     Rename-Item "$sdk\cmdline-tools\cmdline-tools" 'latest'
     Remove-Item $zip
 }
-(1..50 | ForEach-Object { 'y' }) | & $sdkmanager --licenses | Out-Null
-Run $sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'ndk;27.2.12479018'
+$parts = 'platforms\android-35', 'build-tools\34.0.0', 'ndk\27.2.12479018'
+if ($parts | Where-Object { -not (Test-Path "$sdk\$_\source.properties") }) {
+    (1..50 | ForEach-Object { 'y' }) | & $sdkmanager --licenses | Out-Null
+    Run $sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'ndk;27.2.12479018'
+}
 
 Step '3/5 Updating the source from GitHub'
 # Use the clone this script sits in; otherwise keep one in the user folder.
@@ -71,7 +81,7 @@ else { Run git clone --depth 1 https://github.com/iMaBoLi/VoxLy $repo }
 
 Step '4/5 Building the APK (the first time takes a while)'
 Push-Location $repo
-try { Run .\gradlew.bat --no-daemon assembleRelease } finally { Pop-Location }
+try { Run .\gradlew.bat --build-cache assembleRelease } finally { Pop-Location }
 
 Step '5/5 Copying the result'
 $out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'VoxLy.apk'
