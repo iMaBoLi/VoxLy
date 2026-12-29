@@ -66,6 +66,7 @@ fun record(options: MicOptions, keepGoing: () -> Boolean, onChunk: (FloatArray) 
         maxOf(minBytes, SAMPLE_RATE * Float.SIZE_BYTES), // one second, so a stall loses nothing
     )
     var suppressor: NoiseSuppressor? = null
+    val phone = PlaybackMixer()
     try {
         check(recorder.state == AudioRecord.STATE_INITIALIZED) { "microphone unavailable" }
         if (options.noiseSuppression && NoiseSuppressor.isAvailable()) {
@@ -78,12 +79,13 @@ fun record(options: MicOptions, keepGoing: () -> Boolean, onChunk: (FloatArray) 
         fun next() {
             val read = recorder.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
             check(read >= 0) { "microphone read failed ($read)" }
-            if (read > 0) onChunk(buffer.copyOf(read).also(cleaner::clean))
+            if (read > 0) onChunk(buffer.copyOf(read).also(cleaner::clean).also(phone::mix))
         }
         while (keepGoing()) next()
         // 0.3 s more, so a word still being said when stop is tapped is not cut.
         if (options.tail) repeat(6) { next() }
     } finally {
+        phone.release()
         suppressor?.release()
         recorder.release()
     }

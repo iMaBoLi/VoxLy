@@ -5,6 +5,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.text.InputType
+import android.view.Gravity
+import android.widget.EditText
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.viewinterop.AndroidView
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,12 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.voxly.app.MainViewModel
+import ir.voxly.app.asr.InternalAudio
 import ir.voxly.app.overlay.TypingService
 
 /** Everything for typing into other apps: setup steps with live ticks, options, a practice box. */
@@ -54,7 +59,7 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
     val s = vm.settings
     var enabled by remember { mutableStateOf(false) }
     var allowed by remember { mutableStateOf(false) }
-    var practice by remember { mutableStateOf("") }
+    val colors = MaterialTheme.colorScheme
     fun refresh() {
         enabled = isTypingServiceOn(context)
         allowed = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -109,6 +114,11 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
             enabled && TypingService.connected, "Open",
         ) { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         Section("How it behaves") {
+            if (InternalAudio.supported) {
+                Toggle("Write the phone's sound too", "Videos and music on this phone, not calls. Android asks each time.", InternalAudio.on) {
+                    InternalAudio.toggle(context)
+                }
+            }
             Toggle("Listen automatically", "Starts when the keyboard opens. Tap the floating microphone to pause.", s.autoListen) {
                 vm.update(s.copy(autoListen = it))
             }
@@ -117,12 +127,25 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
             }
         }
         Section("Try it here") {
-            OutlinedTextField(
-                practice, { practice = it },
-                Modifier.fillMaxWidth().onFocusChanged { TypingService.practicing = it.isFocused },
-                placeholder = { Text("Tap here, then speak") },
-                shape = RoundedCornerShape(18.dp),
-                minLines = 3,
+            // A real Android box: the typing service can't find input focus on a Compose field.
+            AndroidView(
+                factory = { ctx ->
+                    EditText(ctx).apply {
+                        hint = "Tap here, then speak"
+                        minLines = 3
+                        gravity = Gravity.TOP or Gravity.START
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        background = null
+                        val pad = (16 * resources.displayMetrics.density).toInt()
+                        setPadding(pad, pad, pad, pad)
+                        setOnFocusChangeListener { _, focused -> TypingService.practicing = focused }
+                    }
+                },
+                update = {
+                    it.setTextColor(colors.onSurface.toArgb())
+                    it.setHintTextColor(colors.outline.toArgb())
+                },
+                modifier = Modifier.fillMaxWidth().border(1.5.dp, VoiceBrush, RoundedCornerShape(18.dp)),
             )
             Text(
                 "Last event: ${TypingService.status.ifEmpty { "nothing yet" }}",

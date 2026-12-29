@@ -15,11 +15,13 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ir.voxly.app.asr.Dictation
+import ir.voxly.app.asr.InternalAudio
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.asr.engineConfig
 import ir.voxly.app.asr.polish
@@ -53,6 +55,8 @@ class TypingService : AccessibilityService() {
     private val scope = MainScope()
     private var job: Job? = null
     private var bubble: MicBubble? = null
+    private var soundBubble: SoundBubble? = null
+    private var panel: LinearLayout? = null // both floating buttons, moved together
     private var writer: FieldWriter? = null
     private var paused = false // tapped off; lasts until the keyboard closes
     private var stopping = false
@@ -77,7 +81,7 @@ class TypingService : AccessibilityService() {
             y = resources.displayMetrics.heightPixels / 3
         }
         val view = MicBubble(this) { dx, dy ->
-            val v = bubble ?: return@MicBubble
+            val v = panel ?: return@MicBubble
             place.x = (place.x.coerceAtMost(resources.displayMetrics.widthPixels - v.width) + dx).coerceAtLeast(0)
             place.y = (place.y + dy).coerceAtLeast(0)
             windowManager.updateViewLayout(v, place)
@@ -92,9 +96,16 @@ class TypingService : AccessibilityService() {
                 start(byHand = true)
             }
         }
-        view.visibility = View.GONE
         bubble = view
-        windowManager.addView(view, place)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            visibility = View.GONE
+        }
+        if (InternalAudio.supported) box.addView(SoundBubble(this).also { soundBubble = it })
+        box.addView(view)
+        panel = box
+        windowManager.addView(box, place)
         preload()
     }
 
@@ -167,8 +178,10 @@ class TypingService : AccessibilityService() {
         connected = false
         if (job?.isActive == true) Dictation.stop()
         scope.cancel()
-        bubble?.let { windowManager.removeView(it) }
+        panel?.let { windowManager.removeView(it) }
+        panel = null
         bubble = null
+        soundBubble = null
         super.onDestroy()
     }
 
@@ -178,6 +191,12 @@ class TypingService : AccessibilityService() {
         bubble?.apply {
             scale = settings.bubbleScale
             accent = settings.accent
+        }
+        soundBubble?.apply {
+            scale = settings.bubbleScale
+            accent = settings.accent
+        }
+        panel?.apply {
             alpha = settings.bubbleAlpha
             visibility = if (needed) View.VISIBLE else View.GONE
         }

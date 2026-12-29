@@ -1,6 +1,12 @@
 package ir.voxly.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.icons.rounded.KeyboardHide
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -71,7 +77,15 @@ fun App(vm: MainViewModel) {
             contentColor = MaterialTheme.colorScheme.onBackground,
             snackbarHost = { SnackbarHost(snackbar) { VoxSnackbar(it) } },
             topBar = {
-                Header(screen, vm.recording == Recording.Listening, back = { screen = Screen.Home }, settings = { screen = Screen.Settings })
+                Header(
+                    screen, vm.recording == Recording.Listening, back = { screen = Screen.Home }, settings = { screen = Screen.Settings },
+                    typing = vm.settings.typingOn,
+                    toggleTyping = {
+                        val on = !vm.settings.typingOn
+                        vm.update(vm.settings.copy(typingOn = on))
+                        vm.message = if (on) "Typing in other apps is on" else "Typing in other apps is off"
+                    },
+                )
             },
         ) { padding: PaddingValues ->
             AnimatedContent(
@@ -93,41 +107,54 @@ fun App(vm: MainViewModel) {
 
 /** A dark banner of its own, the same in both themes. */
 @Composable
-private fun Header(screen: Screen, listening: Boolean, back: () -> Unit, settings: () -> Unit) {
+private fun Header(
+    screen: Screen, listening: Boolean, back: () -> Unit, settings: () -> Unit, typing: Boolean, toggleTyping: () -> Unit,
+) {
     val shape = RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)
     Box(
         Modifier.fillMaxWidth().clip(shape)
             .background(Brush.linearGradient(listOf(Color(0xFF12153A), Color(0xFF332A80), Color(0xFF161944))))
             .border(1.dp, Brush.verticalGradient(listOf(Color.Transparent, VoiceViolet)), shape),
     ) {
-        Row(
-            Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
-        ) {
-            if (screen == Screen.Home) {
-                VoxLogo(Modifier.size(54.dp), active = listening)
-                Column(Modifier.weight(1f)) {
-                    Wordmark()
-                    Text("Speak, and it types", color = Color(0xFFB9BEE8), style = MaterialTheme.typography.labelMedium)
+        // Same sides in every language: typing switch on the left, settings on the right.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+            ) {
+                if (screen == Screen.Home) {
+                    HeaderButton(toggleTyping) {
+                        if (typing) Box(Modifier.matchParentSize().background(ButtonBrush))
+                        Icon(
+                            if (typing) Icons.Rounded.Keyboard else Icons.Rounded.KeyboardHide,
+                            if (typing) "Turn off typing in other apps" else "Turn on typing in other apps",
+                            Modifier.size(26.dp), tint = Color.White.copy(alpha = if (typing) 1f else 0.5f),
+                        )
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        VoxLogo(Modifier.size(58.dp), active = listening)
+                        Wordmark()
+                    }
+                    SettingsButton(settings)
+                } else {
+                    HeaderButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+                    Text(screen.title, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                    VoxLogo(Modifier.size(40.dp), active = listening)
                 }
-                SettingsButton(settings)
-            } else {
-                HeaderButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
-                Text(screen.title, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                VoxLogo(Modifier.size(40.dp), active = listening)
             }
         }
     }
 }
 
 @Composable
-private fun HeaderButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun HeaderButton(onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier.size(50.dp).pressable(onClick = onClick).clip(shape).background(Color(0x1FFFFFFF))
             .border(1.dp, Brush.linearGradient(listOf(VoiceCyan, Color.Transparent, RecordRed)), shape),
         Alignment.Center,
-    ) { content() }
+        content = content,
+    )
 }
 
 /** The gear turns once before Settings opens. */

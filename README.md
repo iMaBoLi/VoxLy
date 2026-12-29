@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.2.2" src="https://img.shields.io/badge/version-0.2.2-7C6CFF">
+  <img alt="Version 0.2.3" src="https://img.shields.io/badge/version-0.2.3-7C6CFF">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-35D0E5">
   <img alt="Offline" src="https://img.shields.io/badge/works-offline-111A33">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-FF5A5F">
@@ -19,7 +19,13 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
   <img src="docs/features.svg" alt="VoxLy: live voice spectrum, animated dock, voice typing in other apps" width="100%">
 </p>
 
-> **Status:** version 0.2.2. This release has not been built or tested yet.
+> **Status:** version 0.2.3. This release has not been built or tested yet.
+
+## New in 0.2.3
+
+- Writes the phone's own sound too (videos, music, games; Android 10+, not calls), with a new floating button.
+- Animated floating microphone and message stage, new header with a typing switch.
+- The practice box in "Other apps" is now recognised as a message box.
 
 ## New in 0.2.2
 

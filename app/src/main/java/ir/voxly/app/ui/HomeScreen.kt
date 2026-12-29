@@ -149,7 +149,15 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
                 Tile(Icons.Rounded.Apps, "Other apps", if (vm.settings.typingOn) "Typing on" else "Typing off", RecordRed, !busy) { open(Screen.Apps) }
             }
         }
-        GlassCard(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), highlight = busy) {
+        val listening = vm.recording == Recording.Listening
+        Stage(
+            level = vm.level,
+            listening = listening,
+            working = busy && !listening,
+            empty = vm.ready && !busy && vm.text.isEmpty() && !keyboard,
+            moving = vm.settings.motion,
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
+        ) {
             if (vm.ready) MessageBox(vm) else FirstRun(vm) { open(Screen.Models) }
         }
         if (!keyboard) {
@@ -197,12 +205,13 @@ private fun MessageBox(vm: MainViewModel) {
             SectionTitle("Message")
             val shown = if (busy) vm.live.fullText else vm.text
             val words = wordCount(shown)
-            Text(
+            // The count rolls up each time it changes.
+            AnimatedContent(
                 if (busy) "$words words" else "$words words, ${shown.length} characters",
                 Modifier.weight(1f).padding(start = 10.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
+                label = "count",
+            ) { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             RoundIcon(Icons.AutoMirrored.Rounded.Undo, "Undo last recording", vm::undo, enabled = vm.canUndo, size = 40.dp)
         }
         TranscriptView(vm)
