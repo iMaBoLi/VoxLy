@@ -3,7 +3,14 @@
 package ir.voxly.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import ir.voxly.app.Recording
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.History
@@ -41,7 +48,12 @@ fun App(vm: MainViewModel) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(screen.title) },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (screen == Screen.Home) VoxLogo(Modifier.size(34.dp), active = vm.recording == Recording.Listening)
+                        Text(screen.title)
+                    }
+                },
                 navigationIcon = {
                     if (screen != Screen.Home) {
                         IconButton(onClick = { screen = Screen.Home }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
