@@ -18,6 +18,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,8 +41,13 @@ fun HistoryScreen(vm: MainViewModel, padding: PaddingValues, openHome: () -> Uni
         Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { Text("Each recording is kept here after you stop.") }
         return
     }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = vm.history.filter { it.text.contains(query.trim(), ignoreCase = true) }
     LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(vm.history) { entry ->
+        item {
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search history") }, singleLine = true)
+        }
+        items(shown) { entry ->
             Card(
                 onClick = {
                     if (vm.recording == Recording.Idle) {

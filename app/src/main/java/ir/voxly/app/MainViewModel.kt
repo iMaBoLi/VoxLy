@@ -42,7 +42,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var recording by mutableStateOf(Recording.Idle)
         private set
-    var levels by mutableStateOf(emptyList<Float>())
+    var level by mutableStateOf(0f)
         private set
     var message by mutableStateOf<String?>(null)
 
@@ -88,7 +88,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 Dictation.run(
                     config,
                     onReady = { viewModelScope.launch { if (recording == Recording.Preparing) recording = Recording.Listening } },
-                    onLevel = { levels = (levels + it).takeLast(48) },
+                    onLevel = { level = it },
                     onText = { live = it },
                 )
             } catch (e: CancellationException) {
@@ -102,7 +102,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     saveHistory(listOf(Entry(System.currentTimeMillis(), said)) + history)
                 }
                 live = Transcript()
-                levels = emptyList()
+                level = 0f
                 recording = Recording.Idle
             }
         }

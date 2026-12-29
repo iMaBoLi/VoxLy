@@ -15,25 +15,29 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import ir.voxly.app.R
 
-val RecordRed = Color(0xFFDC2626)
+val RecordRed = Color(0xFFFF5A5F)
+val VoiceCyan = Color(0xFF35D0E5)
+val VoiceViolet = Color(0xFF7C6CFF)
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF2563EB), onPrimary = Color.White,
-    primaryContainer = Color(0xFFDBE7FF), onPrimaryContainer = Color(0xFF10275C),
-    secondaryContainer = Color(0xFFDBE7FF), onSecondaryContainer = Color(0xFF10275C),
-    background = Color(0xFFF5F7FA), onBackground = Color(0xFF101828),
-    surface = Color(0xFFF5F7FA), onSurface = Color(0xFF101828),
-    surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE9EDF3),
-    onSurfaceVariant = Color(0xFF475467), outline = Color(0xFF98A2B3), outlineVariant = Color(0xFFD6DCE5),
+    primary = Color(0xFF5B4BE0), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE4E0FF), onPrimaryContainer = Color(0xFF1D1466),
+    secondaryContainer = Color(0xFFE4E0FF), onSecondaryContainer = Color(0xFF1D1466),
+    background = Color(0xFFF4F6FB), onBackground = Color(0xFF111A33),
+    surface = Color(0xFFF4F6FB), onSurface = Color(0xFF111A33),
+    surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color(0xFFE8EBF5),
+    onSurfaceVariant = Color(0xFF4A5472), outline = Color(0xFF8E97B3), outlineVariant = Color(0xFFD5DAEA),
 )
 private val Dark = darkColorScheme(
-    primary = Color(0xFF7BA7FF), onPrimary = Color(0xFF07163A),
-    primaryContainer = Color(0xFF1D3A72), onPrimaryContainer = Color(0xFFDBE7FF),
-    secondaryContainer = Color(0xFF1D3A72), onSecondaryContainer = Color(0xFFDBE7FF),
-    background = Color(0xFF0E1422), onBackground = Color(0xFFE6EAF2),
-    surface = Color(0xFF0E1422), onSurface = Color(0xFFE6EAF2),
-    surfaceContainer = Color(0xFF171F31), surfaceContainerHigh = Color(0xFF1D263A), surfaceContainerHighest = Color(0xFF26314A),
-    onSurfaceVariant = Color(0xFFAEB8CB), outline = Color(0xFF6B7791), outlineVariant = Color(0xFF2E3951),
+    primary = Color(0xFF9D91FF), onPrimary = Color(0xFF150E52),
+    primaryContainer = Color(0xFF342A8C), onPrimaryContainer = Color(0xFFE4E0FF),
+    secondaryContainer = Color(0xFF342A8C), onSecondaryContainer = Color(0xFFE4E0FF),
+    background = Color(0xFF111A33), onBackground = Color(0xFFEAEDF8),
+    surface = Color(0xFF111A33), onSurface = Color(0xFFEAEDF8),
+    surfaceContainerLow = Color(0xFF192444), surfaceContainer = Color(0xFF192444), surfaceContainerHigh = Color(0xFF202C51),
+    surfaceContainerHighest = Color(0xFF29365F),
+    onSurfaceVariant = Color(0xFFB0B9D6), outline = Color(0xFF6F7AA0), outlineVariant = Color(0xFF313D66),
 )
 
 private val Vazirmatn = FontFamily(

@@ -8,7 +8,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,13 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,7 +40,6 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,9 +53,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -72,6 +74,15 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val busy = vm.recording != Recording.Idle
+
+    var seconds by remember { mutableIntStateOf(0) }
+    LaunchedEffect(vm.recording == Recording.Listening) {
+        seconds = 0
+        while (vm.recording == Recording.Listening) {
+            delay(1000)
+            seconds++
+        }
+    }
 
     val view = LocalView.current
     DisposableEffect(busy, vm.settings.keepScreenOn) {
@@ -105,15 +116,25 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
             label = { Text(language.title) },
             leadingIcon = { Icon(Icons.Rounded.Translate, "Choose language") },
         )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (vm.ready) TranscriptView(vm) else FirstRun(vm, openModels)
+        Surface(
+            Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                if (vm.ready) TranscriptView(vm) else FirstRun(vm, openModels)
+            }
         }
-        Waveform(vm.levels, Modifier.fillMaxWidth().height(48.dp))
+        VoiceWave(vm.level, busy, Modifier.fillMaxWidth().height(56.dp))
         Text(
             when (vm.recording) {
-                Recording.Idle -> if (vm.ready) "Tap to speak" else ""
+                Recording.Idle -> when {
+                    !vm.ready -> ""
+                    vm.text.isBlank() -> "Tap to speak"
+                    else -> "${vm.text.trim().split(Regex("\\s+")).size} words"
+                }
                 Recording.Preparing -> "Loading model…"
-                Recording.Listening -> "Listening…"
+                Recording.Listening -> "Listening  %d:%02d".format(seconds / 60, seconds % 60)
                 Recording.Finishing -> "Finishing…"
             },
             Modifier.align(Alignment.CenterHorizontally),
@@ -184,25 +205,6 @@ private fun TranscriptView(vm: MainViewModel) {
 }
 
 @Composable
-private fun Waveform(levels: List<Float>, modifier: Modifier) {
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(modifier) {
-        val count = 48
-        val step = size.width / count
-        for (i in 0 until count) {
-            val level = levels.getOrElse(levels.size - count + i) { 0f }
-            val h = 4.dp.toPx() + level * (size.height - 4.dp.toPx())
-            drawRoundRect(
-                color = color.copy(alpha = 0.25f + 0.75f * i / count),
-                topLeft = Offset(i * step, (size.height - h) / 2),
-                size = Size(step * 0.5f, h),
-                cornerRadius = CornerRadius(step),
-            )
-        }
-    }
-}
-
-@Composable
 private fun Actions(vm: MainViewModel, snackbar: SnackbarHostState, record: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -217,23 +219,17 @@ private fun Actions(vm: MainViewModel, snackbar: SnackbarHostState, record: () -
             vm.message = if (saved) "File saved" else "Couldn't save the file"
         }
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
         IconButton(enabled = enabled, onClick = {
             clipboard.setText(AnnotatedString(vm.text))
             vm.message = "Copied"
         }) { Icon(Icons.Rounded.ContentCopy, "Copy") }
         IconButton(enabled = enabled, onClick = { share(context, vm.text) }) { Icon(Icons.Rounded.Share, "Share") }
-        FloatingActionButton(
-            onClick = { if (vm.ready) record() },
-            modifier = Modifier.size(80.dp),
-            shape = androidx.compose.foundation.shape.CircleShape,
-            containerColor = if (vm.ready) RecordRed else MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = Color.White,
-        ) {
+        VoiceOrb(vm.level, recording = busy && vm.recording != Recording.Finishing, enabled = vm.ready && vm.recording != Recording.Finishing, onClick = record) {
             when (vm.recording) {
-                Recording.Finishing -> CircularProgressIndicator(color = Color.White)
-                Recording.Idle -> Icon(Icons.Rounded.Mic, "Start recording", Modifier.size(36.dp))
-                else -> Icon(Icons.Rounded.Stop, "Stop recording", Modifier.size(36.dp))
+                Recording.Finishing -> CircularProgressIndicator()
+                Recording.Idle -> Icon(Icons.Rounded.Mic, "Start recording", Modifier.size(36.dp), tint = Color.White)
+                else -> Icon(Icons.Rounded.Stop, "Stop recording", Modifier.size(36.dp), tint = Color.White)
             }
         }
         IconButton(enabled = enabled, onClick = { save.launch("voxly-${System.currentTimeMillis()}.txt") }) {
