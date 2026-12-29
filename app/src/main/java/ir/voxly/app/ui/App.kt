@@ -64,7 +64,8 @@ fun App(vm: MainViewModel) {
         }
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Aurora(vm.level, vm.recording == Recording.Listening, Modifier.matchParentSize())
+        val moving = vm.settings.motion
+        Aurora(if (moving) vm.level else 0f, moving && vm.recording == Recording.Listening, Modifier.matchParentSize())
         Scaffold(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,

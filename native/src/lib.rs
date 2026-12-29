@@ -4,10 +4,10 @@
 use std::time::Instant;
 
 use jni::objects::{JClass, JFloatArray, JObjectArray, JString};
-use jni::sys::{jboolean, jint, jlong, jstring};
+use jni::sys::{jboolean, jfloat, jint, jlong, jstring};
 use jni::JNIEnv;
 use serde_json::{json, Value};
-use tinyasr::{Event, Models, Options, Session, Word, DEFAULT_CONTEXT_SCORE};
+use tinyasr::{Event, Models, Options, Session, Word};
 
 fn text(env: &mut JNIEnv, s: &JString) -> String {
     if s.is_null() {
@@ -53,6 +53,7 @@ pub extern "system" fn Java_ir_voxly_app_asr_NativeAsr_newSession(
     beam: jint,
     low_cpu: jboolean,
     hotwords: JObjectArray,
+    hotword_score: jfloat,
 ) -> jlong {
     // Safety: `models` comes from `load` and outlives the session (Kotlin's contract).
     let models: &'static Models = unsafe { &*(models as *const Models) };
@@ -77,7 +78,7 @@ pub extern "system" fn Java_ir_voxly_app_asr_NativeAsr_newSession(
         }
     }
     let phrases: Vec<&str> = phrases.iter().map(String::as_str).collect();
-    session.set_context_phrases(&phrases, DEFAULT_CONTEXT_SCORE);
+    session.set_context_phrases(&phrases, hotword_score);
 
     Box::into_raw(Box::new(session)) as jlong
 }

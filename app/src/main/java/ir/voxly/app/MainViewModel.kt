@@ -1,6 +1,8 @@
 package ir.voxly.app
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,7 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.voxly.app.asr.Dictation
 import ir.voxly.app.asr.engineConfig
-import ir.voxly.app.asr.spoken
+import ir.voxly.app.asr.polish
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.data.Entry
 import ir.voxly.app.data.History
@@ -46,6 +48,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var level by mutableStateOf(0f)
         private set
     var message by mutableStateOf<String?>(null)
+    /** The loudest moment of the current recording, to tell a voice that is too far away. */
+    var peak by mutableStateOf(0f)
+        private set
+    /** The text before and after the last recording, for undo. */
+    private var lastAdded by mutableStateOf<Pair<String, String>?>(null)
+    val canUndo: Boolean get() = recording == Recording.Idle && lastAdded?.second == text
 
     val downloads = mutableStateMapOf<String, Float>()
     private val jobs = mutableMapOf<String, Job>()
@@ -87,12 +95,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val config = engineConfig(settings, models, model)
         recording = Recording.Preparing
         live = Transcript()
+        peak = 0f
         viewModelScope.launch {
             try {
                 Dictation.run(
                     config,
                     onReady = { viewModelScope.launch { if (recording == Recording.Preparing) recording = Recording.Listening } },
-                    onLevel = { level = it },
+                    onLevel = {
+                        level = it
+                        if (it > peak) peak = it
+                    },
                     onText = { live = it },
                 )
             } catch (e: CancellationException) {
@@ -100,10 +112,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 message = "Transcription stopped: ${e.message}"
             } finally {
-                val said = spoken(live.fullText.trim(), settings.voiceCommands)
+                val said = polish(live.fullText.trim(), settings)
                 if (said.isNotEmpty()) {
+                    val before = text
                     text = joined(text, said)
-                    saveHistory(listOf(Entry(System.currentTimeMillis(), said)) + history)
+                    lastAdded = before to text
+                    if (settings.saveHistory) saveHistory(listOf(Entry(System.currentTimeMillis(), said)) + history)
+                    if (settings.autoCopy) copy(text)
                 }
                 live = Transcript()
                 level = 0f
@@ -112,7 +127,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun joined(before: String, added: String) = if (before.isBlank()) added else "${before.trimEnd()}\n$added"
+    fun joined(before: String, added: String) =
+        if (before.isBlank()) added else "${before.trimEnd()}${if (settings.newLine) "\n" else " "}$added"
+
+    fun undo() {
+        if (!canUndo) return
+        text = lastAdded?.first ?: return
+        lastAdded = null
+    }
+
+    private fun copy(value: String) = getApplication<Application>().getSystemService(ClipboardManager::class.java)
+        .setPrimaryClip(ClipData.newPlainText("VoxLy", value))
 
     fun saveHistory(entries: List<Entry>) {
         history = entries

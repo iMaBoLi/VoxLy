@@ -17,8 +17,13 @@ data class EngineConfig(
     val vadPath: String,
     val paraPath: String,
     val lang: String,
-    val highAccuracy: Boolean,
+    val beam: Int,
+    val lowCpu: Boolean,
     val hotwords: List<String>,
+    val hotwordScore: Float,
+    val threads: Int,
+    val mic: MicOptions,
+    val stopAfter: Int,
 )
 
 /**
@@ -30,7 +35,7 @@ object Dictation {
     private val engine = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private var models = 0L
     private var loaded: List<String> = emptyList()
-    private var threads = 0
+    private var bigCores = 0
 
     // One flag per run, so a run that is still finishing cannot switch off the next one.
     @Volatile private var current: AtomicBoolean? = null
@@ -58,7 +63,7 @@ object Dictation {
                     // The microphone opens first: words spoken while the model loads wait in the queue.
                     launch(Dispatchers.IO) {
                         try {
-                            record({ recording.get() }) {
+                            record(config.mic, { recording.get() }) {
                                 onLevel(level(it))
                                 audio.trySend(it)
                             }
@@ -70,13 +75,19 @@ object Dictation {
                     try {
                         load(config)
                         session = NativeAsr.newSession(
-                            models, config.lang, if (config.highAccuracy) 4 else 1, !config.highAccuracy,
-                            config.hotwords.toTypedArray(),
+                            models, config.lang, config.beam, config.lowCpu,
+                            config.hotwords.toTypedArray(), config.hotwordScore,
                         )
                         onReady()
+                        var quiet = 0 // samples since the words last changed
                         for (chunk in audio) {
-                            transcript = transcript.apply(NativeAsr.push(session, chunk))
+                            val next = transcript.apply(NativeAsr.push(session, chunk))
+                            quiet = if (next == transcript) quiet + chunk.size else 0
+                            transcript = next
                             onText(transcript)
+                            if (config.stopAfter > 0 && next.fullText.isNotEmpty() && quiet > config.stopAfter * SAMPLE_RATE) {
+                                recording.set(false)
+                            }
                         }
                     } finally {
                         recording.set(false) // a failure here must also close the microphone
@@ -97,11 +108,12 @@ object Dictation {
     suspend fun unload() = lock.withLock { withContext(engine) { free() } }
 
     private fun load(config: EngineConfig) {
-        val wanted = listOf(config.asrPath, config.vadPath, config.paraPath)
+        // Pin first: tinyasr's worker threads inherit this thread's cores.
+        if (bigCores == 0) bigCores = NativeAsr.pinBigCores().coerceIn(1, 4)
+        val threads = if (config.threads > 0) config.threads else bigCores
+        val wanted = listOf(config.asrPath, config.vadPath, config.paraPath, "$threads")
         if (wanted == loaded) return
         free()
-        // Pin first: tinyasr's worker threads inherit this thread's cores.
-        if (threads == 0) threads = NativeAsr.pinBigCores().coerceIn(1, 4)
         models = NativeAsr.load(config.asrPath, config.vadPath, config.paraPath, threads)
         loaded = wanted
     }

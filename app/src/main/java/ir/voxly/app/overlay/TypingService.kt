@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -20,7 +21,7 @@ import androidx.compose.runtime.setValue
 import ir.voxly.app.asr.Dictation
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.asr.engineConfig
-import ir.voxly.app.asr.spoken
+import ir.voxly.app.asr.polish
 import ir.voxly.app.data.SettingsStore
 import ir.voxly.app.models.Catalog
 import ir.voxly.app.models.ModelStore
@@ -81,6 +82,7 @@ class TypingService : AccessibilityService() {
             windowManager.updateViewLayout(v, place)
         }
         view.setOnClickListener {
+            if (SettingsStore(this).load().vibrate) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             if (job?.isActive == true) {
                 paused = true
                 end()
@@ -164,7 +166,12 @@ class TypingService : AccessibilityService() {
     private fun showOrHide() {
         val settings = SettingsStore(this).load()
         val needed = settings.typingOn && (job?.isActive == true || keyboardOpen() || settings.alwaysBubble)
-        bubble?.visibility = if (needed) View.VISIBLE else View.GONE
+        bubble?.apply {
+            scale = settings.bubbleScale
+            accent = settings.accent
+            alpha = settings.bubbleAlpha
+            visibility = if (needed) View.VISIBLE else View.GONE
+        }
     }
 
     /** Started by itself, it stays silent when something is missing instead of repeating a message. */
@@ -186,7 +193,7 @@ class TypingService : AccessibilityService() {
         val field = focusedField()
         if (field == null || field.isPassword) return refuse("Tap a text field first")
 
-        val writer = FieldWriter(field)
+        val writer = FieldWriter(field, settings.spaceAfter)
         this.writer = writer
         stopping = false
         view.recording = true
@@ -197,14 +204,15 @@ class TypingService : AccessibilityService() {
             var result = Write.Done
             fun type(transcript: Transcript) {
                 if (result != Write.Done) return
-                result = writer.write(spoken(transcript.fullText.trim(), settings.voiceCommands))
+                result = writer.write(polish(transcript.fullText.trim(), settings))
                 if (result != Write.Done) end()
             }
             try {
                 val typing = launch { heard.collect(::type) }
                 val last = try {
                     Dictation.run(
-                        engineConfig(settings, store, model),
+                        // Listening by itself would only start again after an automatic stop.
+                        engineConfig(settings, store, model).let { if (settings.autoListen) it.copy(stopAfter = 0) else it },
                         onReady = {},
                         onLevel = {
                             view.post {
@@ -230,7 +238,7 @@ class TypingService : AccessibilityService() {
                     }
                     Write.Unsupported -> {
                         paused = true
-                        val clip = ClipData.newPlainText("VoxLy", last.fullText.trim())
+                        val clip = ClipData.newPlainText("VoxLy", polish(last.fullText.trim(), settings))
                         getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                         if (field.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
                             status = "Pasted into ${field.packageName}"

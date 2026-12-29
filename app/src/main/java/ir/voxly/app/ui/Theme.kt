@@ -8,16 +8,28 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import ir.voxly.app.R
+import ir.voxly.app.data.Palette
 
 val RecordRed = Color(0xFFFF5A5F)
-val VoiceCyan = Color(0xFF35D0E5)
-val VoiceViolet = Color(0xFF7C6CFF)
+var VoiceCyan by mutableStateOf(Color(0xFF35D0E5))
+    private set
+var VoiceViolet by mutableStateOf(Color(0xFF7C6CFF))
+    private set
+var ButtonStart by mutableStateOf(Color(0xFF6A5AF0))
+    private set
+var ButtonEnd by mutableStateOf(Color(0xFFC24BB4))
+    private set
 
 private val Light = lightColorScheme(
     primary = Color(0xFF5B4BE0), onPrimary = Color.White,
@@ -60,9 +72,27 @@ private val AppType = Typography().run {
     )
 }
 
-/** [theme]: "system", "light" or "dark". */
+/** [theme]: "system", "light", "dark" or "black"; [accent]: a [Palette] name. */
 @Composable
-fun VoxTheme(theme: String = "system", content: @Composable () -> Unit) {
-    val dark = theme == "dark" || (theme == "system" && isSystemInDarkTheme())
-    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = AppType, content = content)
+fun VoxTheme(theme: String = "system", accent: String = "violet", content: @Composable () -> Unit) {
+    val palette = Palette.of(accent)
+    SideEffect {
+        VoiceViolet = Color(palette.main)
+        VoiceCyan = Color(palette.second)
+        ButtonStart = Color(palette.buttonStart)
+        ButtonEnd = Color(palette.buttonEnd)
+    }
+    val dark = theme == "dark" || theme == "black" || (theme == "system" && isSystemInDarkTheme())
+    var colors = if (dark) Dark else Light
+    colors = colors.copy(
+        primary = lerp(Color(palette.main), if (dark) Color.White else Color.Black, if (dark) 0.3f else 0.2f),
+    )
+    if (theme == "black") {
+        colors = colors.copy(
+            background = Color.Black, surface = Color.Black,
+            surfaceContainerLow = Color(0xFF0C0C10), surfaceContainer = Color(0xFF0C0C10),
+            surfaceContainerHigh = Color(0xFF15151C), surfaceContainerHighest = Color(0xFF22222C),
+        )
+    }
+    MaterialTheme(colorScheme = colors, typography = AppType, content = content)
 }

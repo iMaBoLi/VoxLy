@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.dp
 
 /* The shared pieces every screen is built from. */
 
-val VoiceBrush = Brush.linearGradient(listOf(VoiceCyan, VoiceViolet, RecordRed))
-val ButtonBrush = Brush.linearGradient(listOf(Color(0xFF6A5AF0), Color(0xFFC24BB4)))
+val VoiceBrush: Brush get() = Brush.linearGradient(listOf(VoiceCyan, VoiceViolet, RecordRed))
+val ButtonBrush: Brush get() = Brush.linearGradient(listOf(ButtonStart, ButtonEnd))
 
 /** Clickable that shrinks a little under the finger and springs back. */
 @Composable

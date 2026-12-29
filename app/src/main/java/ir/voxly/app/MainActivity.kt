@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // The header is dark in both themes, so the status bar icons stay light.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
-        setContent { VoxTheme(viewModel.settings.theme) { App(viewModel) } }
+        setContent { VoxTheme(viewModel.settings.theme, viewModel.settings.accent) { App(viewModel) } }
     }
 
     override fun onStop() {

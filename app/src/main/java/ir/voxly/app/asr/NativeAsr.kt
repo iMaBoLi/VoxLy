@@ -7,7 +7,7 @@ object NativeAsr {
     }
 
     external fun load(asrPath: String, vadPath: String, paraPath: String, threads: Int): Long
-    external fun newSession(models: Long, lang: String, beam: Int, lowCpu: Boolean, hotwords: Array<String>): Long
+    external fun newSession(models: Long, lang: String, beam: Int, lowCpu: Boolean, hotwords: Array<String>, hotwordScore: Float): Long
     external fun push(session: Long, pcm: FloatArray): String
     external fun finish(session: Long): String
     external fun freeSession(session: Long)

@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import ir.voxly.app.R
+import ir.voxly.app.data.Palette
 import kotlin.math.abs
 
 /** The floating microphone: tap to start or stop, drag to move. */
@@ -21,6 +22,19 @@ class MicBubble(context: Context, private val onDrag: (dx: Int, dy: Int) -> Unit
             invalidate()
         }
     var level = 0f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var scale = 1f
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+            invalidate()
+        }
+    var accent = "violet"
         set(value) {
             field = value
             invalidate()
@@ -39,26 +53,29 @@ class MicBubble(context: Context, private val onDrag: (dx: Int, dy: Int) -> Unit
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = (80 * dp).toInt()
+        val size = (80 * dp * scale).toInt()
         setMeasuredDimension(size, size)
     }
 
     override fun onDraw(canvas: Canvas) {
-        val c = width / 2f
-        paint.color = if (recording) 0xFFFF5A5F.toInt() else 0xFF7C6CFF.toInt()
+        val side = 80 * dp // drawn at this size, then scaled
+        canvas.scale(width / side, height / side)
+        val c = side / 2f
+        val palette = Palette.of(accent)
+        paint.color = if (recording) 0xFFFF5A5F.toInt() else palette.main.toInt()
         paint.shader = null
         if (recording) {
             paint.alpha = 70
             canvas.drawCircle(c, c, (28 + 12 * level) * dp, paint)
             paint.alpha = 255
         }
-        val end = if (recording) 0xFFC2307A.toInt() else 0xFFC24BB4.toInt()
-        paint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), paint.color, end, Shader.TileMode.CLAMP)
+        val end = if (recording) 0xFFC2307A.toInt() else palette.buttonEnd.toInt()
+        paint.shader = LinearGradient(0f, 0f, side, side, paint.color, end, Shader.TileMode.CLAMP)
         canvas.drawCircle(c, c, 28 * dp, paint)
         paint.shader = null
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2 * dp
-        paint.color = 0xFF4FE3F5.toInt()
+        paint.color = palette.second.toInt()
         canvas.drawCircle(c, c, 28 * dp, paint)
         paint.style = Paint.Style.FILL
         if (recording) {
@@ -67,7 +84,8 @@ class MicBubble(context: Context, private val onDrag: (dx: Int, dy: Int) -> Unit
             canvas.drawRoundRect(c - half, c - half, c + half, c + half, 3 * dp, 3 * dp, paint)
         } else {
             val half = (14 * dp).toInt()
-            mic.setBounds(width / 2 - half, height / 2 - half, width / 2 + half, height / 2 + half)
+            val mid = c.toInt()
+            mic.setBounds(mid - half, mid - half, mid + half, mid + half)
             mic.draw(canvas)
         }
     }

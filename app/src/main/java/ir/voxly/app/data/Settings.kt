@@ -6,15 +6,44 @@ import android.content.SharedPreferences
 data class Settings(
     val modelId: String = "fa",
     val lang: String = "fa",
-    val highAccuracy: Boolean = true,
+    // Recognition
+    val accuracy: String = "best", // "fast", "balanced" or "best"
     val hotwords: String = "",
-    val fontSize: Float = 22f,
-    val keepScreenOn: Boolean = true,
-    val theme: String = "system",
+    val hotwordScore: Float = 1.3f,
+    val threads: Int = 0, // 0: decided by the phone's fast cores
+    // Microphone
+    val micSource: String = "speech", // "speech", "raw" or "call"
+    val autoGain: Boolean = true,
+    val micGain: Float = 1f,
+    val highPass: Boolean = true,
+    val noiseSuppression: Boolean = false,
+    val catchLastWords: Boolean = true,
+    val stopAfter: Int = 0, // seconds without new words; 0: never
+    // Text
     val voiceCommands: Boolean = true,
+    val punctuation: Boolean = true,
+    val persianLetters: Boolean = true,
+    val digits: String = "keep", // "keep", "persian" or "latin"
+    val replacements: String = "", // one "heard = written" per line
+    val newLine: Boolean = true,
+    // While recording and after
+    val keepScreenOn: Boolean = true,
+    val vibrate: Boolean = true,
+    val autoCopy: Boolean = false,
+    val saveHistory: Boolean = true,
+    // Other apps
+    val typingOn: Boolean = true,
     val autoListen: Boolean = true,
     val alwaysBubble: Boolean = false,
-    val typingOn: Boolean = true,
+    val spaceAfter: Boolean = false,
+    val bubbleScale: Float = 1f,
+    val bubbleAlpha: Float = 1f,
+    // Look
+    val theme: String = "system", // "system", "light", "dark" or "black"
+    val accent: String = "violet",
+    val fontSize: Float = 22f,
+    val lineSpacing: Float = 1.8f,
+    val motion: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -22,18 +51,44 @@ class SettingsStore(context: Context) {
 
     fun load(): Settings {
         val d = Settings()
+        fun text(key: String, fallback: String) = prefs.getString(key, fallback)!!
+        fun flag(key: String, fallback: Boolean) = prefs.getBoolean(key, fallback)
+        fun number(key: String, fallback: Float) = prefs.getFloat(key, fallback)
         return Settings(
-            modelId = prefs.getString("modelId", d.modelId)!!,
-            lang = prefs.getString("lang", d.lang)!!,
-            highAccuracy = prefs.getBoolean("highAccuracy", d.highAccuracy),
-            hotwords = prefs.getString("hotwords", d.hotwords)!!,
-            fontSize = prefs.getFloat("fontSize", d.fontSize),
-            keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
-            theme = prefs.getString("theme", d.theme)!!,
-            voiceCommands = prefs.getBoolean("voiceCommands", d.voiceCommands),
-            autoListen = prefs.getBoolean("autoListen", d.autoListen),
-            alwaysBubble = prefs.getBoolean("alwaysBubble", d.alwaysBubble),
-            typingOn = prefs.getBoolean("typingOn", d.typingOn),
+            modelId = text("modelId", d.modelId),
+            lang = text("lang", d.lang),
+            accuracy = text("accuracy", d.accuracy),
+            hotwords = text("hotwords", d.hotwords),
+            hotwordScore = number("hotwordScore", d.hotwordScore),
+            threads = prefs.getInt("threads", d.threads),
+            micSource = text("micSource", d.micSource),
+            autoGain = flag("autoGain", d.autoGain),
+            micGain = number("micGain", d.micGain),
+            highPass = flag("highPass", d.highPass),
+            noiseSuppression = flag("noiseSuppression", d.noiseSuppression),
+            catchLastWords = flag("catchLastWords", d.catchLastWords),
+            stopAfter = prefs.getInt("stopAfter", d.stopAfter),
+            voiceCommands = flag("voiceCommands", d.voiceCommands),
+            punctuation = flag("punctuation", d.punctuation),
+            persianLetters = flag("persianLetters", d.persianLetters),
+            digits = text("digits", d.digits),
+            replacements = text("replacements", d.replacements),
+            newLine = flag("newLine", d.newLine),
+            keepScreenOn = flag("keepScreenOn", d.keepScreenOn),
+            vibrate = flag("vibrate", d.vibrate),
+            autoCopy = flag("autoCopy", d.autoCopy),
+            saveHistory = flag("saveHistory", d.saveHistory),
+            typingOn = flag("typingOn", d.typingOn),
+            autoListen = flag("autoListen", d.autoListen),
+            alwaysBubble = flag("alwaysBubble", d.alwaysBubble),
+            spaceAfter = flag("spaceAfter", d.spaceAfter),
+            bubbleScale = number("bubbleScale", d.bubbleScale),
+            bubbleAlpha = number("bubbleAlpha", d.bubbleAlpha),
+            theme = text("theme", d.theme),
+            accent = text("accent", d.accent),
+            fontSize = number("fontSize", d.fontSize),
+            lineSpacing = number("lineSpacing", d.lineSpacing),
+            motion = flag("motion", d.motion),
         )
     }
 
@@ -44,9 +99,21 @@ class SettingsStore(context: Context) {
 
     fun save(s: Settings) = prefs.edit()
         .putString("modelId", s.modelId).putString("lang", s.lang)
-        .putBoolean("highAccuracy", s.highAccuracy).putString("hotwords", s.hotwords)
-        .putFloat("fontSize", s.fontSize).putBoolean("keepScreenOn", s.keepScreenOn)
-        .putString("theme", s.theme).putBoolean("voiceCommands", s.voiceCommands).putBoolean("autoListen", s.autoListen)
-        .putBoolean("alwaysBubble", s.alwaysBubble).putBoolean("typingOn", s.typingOn)
+        .putString("accuracy", s.accuracy).putString("hotwords", s.hotwords)
+        .putFloat("hotwordScore", s.hotwordScore).putInt("threads", s.threads)
+        .putString("micSource", s.micSource).putBoolean("autoGain", s.autoGain)
+        .putFloat("micGain", s.micGain).putBoolean("highPass", s.highPass)
+        .putBoolean("noiseSuppression", s.noiseSuppression).putBoolean("catchLastWords", s.catchLastWords)
+        .putInt("stopAfter", s.stopAfter).putBoolean("voiceCommands", s.voiceCommands)
+        .putBoolean("punctuation", s.punctuation).putBoolean("persianLetters", s.persianLetters)
+        .putString("digits", s.digits).putString("replacements", s.replacements)
+        .putBoolean("newLine", s.newLine).putBoolean("keepScreenOn", s.keepScreenOn)
+        .putBoolean("vibrate", s.vibrate).putBoolean("autoCopy", s.autoCopy)
+        .putBoolean("saveHistory", s.saveHistory).putBoolean("typingOn", s.typingOn)
+        .putBoolean("autoListen", s.autoListen).putBoolean("alwaysBubble", s.alwaysBubble)
+        .putBoolean("spaceAfter", s.spaceAfter).putFloat("bubbleScale", s.bubbleScale)
+        .putFloat("bubbleAlpha", s.bubbleAlpha).putString("theme", s.theme)
+        .putString("accent", s.accent).putFloat("fontSize", s.fontSize)
+        .putFloat("lineSpacing", s.lineSpacing).putBoolean("motion", s.motion)
         .apply()
 }

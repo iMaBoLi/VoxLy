@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -45,6 +46,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -92,7 +94,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.voxly.app.MainViewModel
 import ir.voxly.app.Recording
-import ir.voxly.app.asr.spoken
+import ir.voxly.app.asr.polish
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -128,6 +130,7 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
         }
     }
     val record = {
+        if (vm.settings.vibrate) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             vm.toggleRecording()
         } else {
@@ -192,13 +195,15 @@ private fun MessageBox(vm: MainViewModel) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle("Message")
-            val words = wordCount(if (busy) vm.live.fullText else vm.text)
+            val shown = if (busy) vm.live.fullText else vm.text
+            val words = wordCount(shown)
             Text(
-                "$words words",
+                if (busy) "$words words" else "$words words, ${shown.length} characters",
                 Modifier.weight(1f).padding(start = 10.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            RoundIcon(Icons.AutoMirrored.Rounded.Undo, "Undo last recording", vm::undo, enabled = vm.canUndo, size = 40.dp)
         }
         TranscriptView(vm)
     }
@@ -210,7 +215,7 @@ private fun TranscriptView(vm: MainViewModel) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge.copy(
         fontSize = vm.settings.fontSize.sp,
-        lineHeight = (vm.settings.fontSize * 1.8f).sp,
+        lineHeight = (vm.settings.fontSize * vm.settings.lineSpacing).sp,
         color = colors.onSurface,
         textDirection = TextDirection.Content,
     )
@@ -229,8 +234,8 @@ private fun TranscriptView(vm: MainViewModel) {
                 cursorBrush = SolidColor(colors.primary),
             )
         } else {
-            val settled = spoken(vm.live.committedText, vm.settings.voiceCommands)
-            val full = spoken(vm.live.fullText, vm.settings.voiceCommands)
+            val settled = polish(vm.live.committedText, vm.settings)
+            val full = polish(vm.live.fullText, vm.settings)
             val solid = if (settled.isEmpty()) vm.text else vm.joined(vm.text, settled)
             val whole = if (full.isEmpty()) vm.text else vm.joined(vm.text, full)
             val seen = remember { arrayOf(vm.text) }
@@ -262,7 +267,8 @@ private fun StatusCapsule(vm: MainViewModel, seconds: Int, modifier: Modifier) {
     val (label, color) = when (vm.recording) {
         Recording.Idle -> (if (vm.text.isBlank()) "Tap to speak" else "${vm.text.length} characters, tap to add more") to VoiceCyan
         Recording.Preparing -> "Loading model…" to VoiceViolet
-        Recording.Listening -> "Listening" to RecordRed
+        // A voice that stays this weak is recognized badly: say so while it can still be fixed.
+        Recording.Listening -> (if (seconds >= 4 && vm.peak < 0.12f) "Very quiet, move closer" else "Listening") to RecordRed
         Recording.Finishing -> "Finishing…" to VoiceViolet
     }
     val motion = rememberInfiniteTransition(label = "dot")

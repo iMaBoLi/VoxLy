@@ -6,7 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 enum class Write { Done, Changed, Unsupported }
 
 /** Writes a growing dictation at the cursor of another app's text field, keeping the text around it. */
-class FieldWriter(val field: AccessibilityNodeInfo) {
+class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Boolean = false) {
     private val before: String
     private val after: String
     private var last: String
@@ -33,11 +33,12 @@ class FieldWriter(val field: AccessibilityNodeInfo) {
         // ponytail: an app that reformats text as it arrives also reads as Changed and stops the dictation
         val current = read()
         if (current != last && current != previous) return Write.Changed
-        val next = before + said + after
+        val typed = if (spaceAfter && !said.endsWith('\n')) "$said " else said
+        val next = before + typed + after
         if (next == last) return Write.Done
         val text = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, next) }
         if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text)) return Write.Unsupported
-        val cursor = before.length + said.length
+        val cursor = before.length + typed.length
         select(cursor, cursor)
         previous = last
         last = next
