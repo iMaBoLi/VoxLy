@@ -72,3 +72,11 @@ export const spoken = (text) => commands.reduce((out, [words, mark]) => {
   const after = mark.startsWith('\n') ? '[ \\t]*' : '';
   return out.replace(new RegExp(`[ \\t]*(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])[.,!?،؟]?${after}`, 'giu'), mark);
 }, text);
+
+/** What hands-free typing does next (overlay/AutoListen.kt). */
+export function autoAction({ auto, keyboard, editable, password, paused, running, sameField }) {
+  if (!auto) return 'keep';
+  const wanted = keyboard && editable && !password;
+  if (running) return wanted && sameField ? 'keep' : 'stop';
+  return wanted && !paused ? 'start' : 'keep';
+}

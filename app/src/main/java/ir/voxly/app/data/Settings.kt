@@ -11,6 +11,7 @@ data class Settings(
     val keepScreenOn: Boolean = true,
     val theme: String = "system",
     val voiceCommands: Boolean = true,
+    val autoListen: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -27,6 +28,7 @@ class SettingsStore(context: Context) {
             keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
             theme = prefs.getString("theme", d.theme)!!,
             voiceCommands = prefs.getBoolean("voiceCommands", d.voiceCommands),
+            autoListen = prefs.getBoolean("autoListen", d.autoListen),
         )
     }
 
@@ -34,6 +36,6 @@ class SettingsStore(context: Context) {
         .putString("modelId", s.modelId).putString("lang", s.lang)
         .putBoolean("highAccuracy", s.highAccuracy).putString("hotwords", s.hotwords)
         .putFloat("fontSize", s.fontSize).putBoolean("keepScreenOn", s.keepScreenOn)
-        .putString("theme", s.theme).putBoolean("voiceCommands", s.voiceCommands)
+        .putString("theme", s.theme).putBoolean("voiceCommands", s.voiceCommands).putBoolean("autoListen", s.autoListen)
         .apply()
 }

@@ -48,6 +48,9 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         OtherApps()
+        Toggle("Listen automatically", "In other apps, tap a message box and just speak. Tap the floating microphone to pause.", s.autoListen) {
+            vm.update(s.copy(autoListen = it))
+        }
         Toggle("High accuracy", "More accurate, uses more battery. Turn off on a slow phone.", s.highAccuracy) {
             vm.update(s.copy(highAccuracy = it))
         }
@@ -96,7 +99,7 @@ private fun OtherApps() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Type into other apps", style = MaterialTheme.typography.titleMedium)
             Text(
-                "A floating microphone appears with the keyboard, in Telegram or any app. Tap it and speak; the words are typed live. " +
+                "Tap a message box in Telegram or any app and speak; the words are typed live. A floating microphone pauses it. " +
                     "It uses Android's accessibility permission only to write into the field you are typing in. Nothing leaves your phone.",
                 style = MaterialTheme.typography.bodySmall,
             )

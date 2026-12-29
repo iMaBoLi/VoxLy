@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { Transcript, fieldWriter, hotwords, joined, parseCatalog, relativeTime, spoken } from './public/logic.js';
+import { Transcript, fieldWriter, hotwords, joined, parseCatalog, relativeTime, spoken, autoAction } from './public/logic.js';
 
 const w = (t, j = false) => ({ t, j });
 
@@ -70,4 +70,15 @@ test('spoken commands become punctuation and new lines, in English and Persian',
   assert.equal(spoken('are you there question mark'), 'are you there?');
   assert.equal(spoken('سلام خط جدید خوبی علامت سوال'), 'سلام\nخوبی؟');
   assert.equal(spoken('a brand new linear model'), 'a brand new linear model');
+});
+
+test('hands-free: listens while a text field has the keyboard, never in passwords or when paused', () => {
+  const at = { auto: true, keyboard: true, editable: true, password: false, paused: false, running: false, sameField: false };
+  assert.equal(autoAction(at), 'start');
+  assert.equal(autoAction({ ...at, running: true, sameField: true }), 'keep');
+  assert.equal(autoAction({ ...at, running: true }), 'stop');
+  assert.equal(autoAction({ ...at, keyboard: false, running: true, sameField: true }), 'stop');
+  assert.equal(autoAction({ ...at, password: true }), 'keep');
+  assert.equal(autoAction({ ...at, paused: true }), 'keep');
+  assert.equal(autoAction({ ...at, auto: false, running: true, sameField: true }), 'keep');
 });

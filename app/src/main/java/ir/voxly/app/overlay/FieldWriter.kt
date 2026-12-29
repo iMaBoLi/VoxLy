@@ -6,7 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 enum class Write { Done, Changed, Unsupported }
 
 /** Writes a growing dictation at the cursor of another app's text field, keeping the text around it. */
-class FieldWriter(private val field: AccessibilityNodeInfo) {
+class FieldWriter(val field: AccessibilityNodeInfo) {
     private val before: String
     private val after: String
     private var last: String
@@ -43,6 +43,13 @@ class FieldWriter(private val field: AccessibilityNodeInfo) {
         previous = last
         last = next
         return Write.Done
+    }
+
+    /** True once the field holds something this writer did not put there: the message was sent or edited. */
+    fun changed(): Boolean {
+        if (!field.refresh()) return true
+        val current = read()
+        return current != last && current != previous
     }
 
     private fun read() = if (field.isShowingHintText) "" else field.text?.toString().orEmpty()

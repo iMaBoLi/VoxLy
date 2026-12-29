@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">VoxLy</string>
     <string name="typing_service_label">VoxLy voice typing</string>
-    <string name="typing_service_description">Shows a floating microphone while the keyboard is open and types what you say into the focused text field. Speech is recognized on this phone; nothing is sent anywhere.</string>
+    <string name="typing_service_description">Listens while the keyboard is open (or when you tap the floating microphone) and types what you say into the focused text field. Speech is recognized on this phone; nothing is sent anywhere.</string>
 </resources>
