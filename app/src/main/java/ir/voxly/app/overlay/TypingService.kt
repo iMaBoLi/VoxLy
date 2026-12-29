@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
+import android.os.Build
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -152,6 +153,14 @@ class TypingService : AccessibilityService() {
         findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
             ?: rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
 
+    /** The text in [field] as the input connection gives it, without the hint; null before Android 13. */
+    private fun realText(field: AccessibilityNodeInfo): String? {
+        if (Build.VERSION.SDK_INT < 33) return null
+        val input = inputMethod ?: return null
+        if (input.currentInputEditorInfo?.packageName != field.packageName?.toString()) return null
+        return input.currentInputConnection?.getSurroundingText(10_000, 10_000, 0)?.text?.toString()
+    }
+
     override fun onInterrupt() = Dictation.stop()
 
     override fun onDestroy() {
@@ -193,7 +202,7 @@ class TypingService : AccessibilityService() {
         val field = focusedField()
         if (field == null || field.isPassword) return refuse("Tap a text field first")
 
-        val writer = FieldWriter(field, settings.spaceAfter)
+        val writer = FieldWriter(field, settings.spaceAfter, realText(field))
         this.writer = writer
         stopping = false
         view.recording = true
@@ -228,7 +237,7 @@ class TypingService : AccessibilityService() {
                 type(last)
                 when (result) {
                     Write.Done -> status = when {
-                        last.fullText.isNotBlank() -> "Typed into ${field.packageName}"
+                        last.fullText.isNotBlank() -> "Typed into ${field.packageName} (${writer.report})"
                         peak < 0.01f -> "Android gave the microphone only silence"
                         else -> "Heard sound but no words; check the language"
                     }

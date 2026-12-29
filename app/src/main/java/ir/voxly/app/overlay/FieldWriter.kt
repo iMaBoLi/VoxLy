@@ -5,17 +5,27 @@ import android.view.accessibility.AccessibilityNodeInfo
 
 enum class Write { Done, Changed, Unsupported }
 
-/** Writes a growing dictation at the cursor of another app's text field, keeping the text around it. */
-class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Boolean = false) {
+/**
+ * Writes a growing dictation at the cursor of another app's text field, keeping the text around it.
+ * [real] is what the box truly holds as a keyboard sees it (Android 13+), or null when that is unknown.
+ */
+class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Boolean = false, real: String? = null) {
     private val before: String
     private val after: String
     private var last: String
     private var previous: String
     private var placeholder: String? = null
 
+    /** What the box reported when dictation began, for the "Other apps" screen. */
+    val report: String
+
     init {
         val shown = field.text?.toString().orEmpty()
-        if (isPlaceholder(shown)) placeholder = shown
+        report = "box said \"${shown.take(30)}\", hint ${field.isShowingHintText}, " +
+            "cursor ${field.textSelectionStart}, real ${real?.length ?: "unknown"}"
+        // A keyboard never sees the grey words, so its answer beats any guess from the screen.
+        val grey = if (real != null) real.isEmpty() && shown.isNotEmpty() else isPlaceholder(shown)
+        if (grey) placeholder = shown
         val text = read()
         val start = field.textSelectionStart.takeIf { it in 0..text.length } ?: text.length
         val end = field.textSelectionEnd.takeIf { it in 0..text.length } ?: start
@@ -58,8 +68,8 @@ class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Bool
     }
 
     /**
-     * Grey words such as "Message" that some apps report as if they were typed. They are not really in the box,
-     * so the cursor refuses to move behind them; typed text lets it.
+     * Before Android 13: grey words such as "Message" that some apps report as if they were typed. They are not
+     * really in the box, so the cursor cannot move behind them; typed text lets it.
      */
     private fun isPlaceholder(shown: String): Boolean {
         if (shown.isEmpty()) return false
@@ -68,7 +78,6 @@ class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Bool
         val end = field.textSelectionEnd
         // Only short text with no cursor inside it is probed, so a real draft is never taken for a placeholder.
         if (start > 0 || end == shown.length || shown.length > 60) return false
-        if (field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_SELECTION }) return false
         if (!select(shown.length, shown.length)) return true
         if (start >= 0 && end >= 0) select(start, end)
         return false
