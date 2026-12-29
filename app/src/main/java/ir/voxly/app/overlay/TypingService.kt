@@ -21,7 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ir.voxly.app.asr.Dictation
-import ir.voxly.app.asr.InternalAudio
+import ir.voxly.app.asr.PhoneSound
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.asr.engineConfig
 import ir.voxly.app.asr.polish
@@ -66,6 +66,7 @@ class TypingService : AccessibilityService() {
     override fun onServiceConnected() {
         connected = true
         status = "Service started"
+        PhoneSound.load(this)
         // The switch inside VoxLy takes effect at once, not on the next screen event.
         watching = SettingsStore(this).watch { if (bubble != null) sync() }
         if (bubble != null) return
@@ -102,7 +103,7 @@ class TypingService : AccessibilityService() {
             gravity = Gravity.CENTER_HORIZONTAL
             visibility = View.GONE
         }
-        if (InternalAudio.supported) box.addView(SoundBubble(this).also { soundBubble = it })
+        box.addView(SoundBubble(this).also { soundBubble = it })
         box.addView(view)
         panel = box
         windowManager.addView(box, place)

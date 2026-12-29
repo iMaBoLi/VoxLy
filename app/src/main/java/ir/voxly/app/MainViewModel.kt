@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.voxly.app.asr.Dictation
+import ir.voxly.app.asr.PhoneSound
 import ir.voxly.app.asr.engineConfig
 import ir.voxly.app.asr.polish
 import ir.voxly.app.asr.Transcript
@@ -62,6 +63,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val ready: Boolean get() = model.id in installed
 
     init {
+        PhoneSound.load(app)
         preload()
     }
 

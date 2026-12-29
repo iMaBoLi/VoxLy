@@ -49,7 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.voxly.app.MainViewModel
-import ir.voxly.app.asr.InternalAudio
+import ir.voxly.app.asr.PhoneSound
 import ir.voxly.app.overlay.TypingService
 
 /** Everything for typing into other apps: setup steps with live ticks, options, a practice box. */
@@ -114,10 +114,8 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
             enabled && TypingService.connected, "Open",
         ) { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         Section("How it behaves") {
-            if (InternalAudio.supported) {
-                Toggle("Write the phone's sound too", "Videos and music on this phone, not calls. Android asks the first time.", InternalAudio.on) {
-                    InternalAudio.toggle(context)
-                }
+            Toggle("Write the phone's sound too", "Videos and music from the speaker. Off filters them out.", PhoneSound.on) {
+                PhoneSound.set(context, it)
             }
             Toggle("Listen automatically", "Starts when the keyboard opens. Tap the floating microphone to pause.", s.autoListen) {
                 vm.update(s.copy(autoListen = it))

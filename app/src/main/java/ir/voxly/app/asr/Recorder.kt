@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.NoiseSuppressor
 
 const val SAMPLE_RATE = 16_000
@@ -51,42 +53,66 @@ class MicCleaner(private val options: MicOptions) {
     }
 }
 
-/** Reads the microphone in 50 ms chunks until [keepGoing] is false. Blocking; the caller holds RECORD_AUDIO. */
+/** The open, started microphone. Without [phoneSound] it uses the call path, which cancels the speaker's sound. */
 @SuppressLint("MissingPermission")
-fun record(options: MicOptions, keepGoing: () -> Boolean, onChunk: (FloatArray) -> Unit) {
-    val format = AudioFormat.ENCODING_PCM_FLOAT
-    val minBytes = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, format)
-    val source = when (options.source) {
-        "raw" -> MediaRecorder.AudioSource.UNPROCESSED
-        "call" -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
-        else -> MediaRecorder.AudioSource.VOICE_RECOGNITION
-    }
-    val recorder = AudioRecord(
-        source, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, format,
-        maxOf(minBytes, SAMPLE_RATE * Float.SIZE_BYTES), // one second, so a stall loses nothing
-    )
-    var suppressor: NoiseSuppressor? = null
-    val phone = PlaybackMixer()
-    try {
-        check(recorder.state == AudioRecord.STATE_INITIALIZED) { "microphone unavailable" }
-        if (options.noiseSuppression && NoiseSuppressor.isAvailable()) {
-            suppressor = NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true }
+private class OpenMic(options: MicOptions, val phoneSound: Boolean) {
+    val recorder: AudioRecord
+    private val effects = mutableListOf<AudioEffect>()
+
+    init {
+        val format = AudioFormat.ENCODING_PCM_FLOAT
+        val minBytes = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, format)
+        val source = when {
+            !phoneSound || options.source == "call" -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            options.source == "raw" -> MediaRecorder.AudioSource.UNPROCESSED
+            else -> MediaRecorder.AudioSource.VOICE_RECOGNITION
         }
-        recorder.startRecording()
-        check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "microphone busy" }
+        recorder = AudioRecord(
+            source, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, format,
+            maxOf(minBytes, SAMPLE_RATE * Float.SIZE_BYTES), // one second, so a stall loses nothing
+        )
+        try {
+            check(recorder.state == AudioRecord.STATE_INITIALIZED) { "microphone unavailable" }
+            if (options.noiseSuppression && NoiseSuppressor.isAvailable()) {
+                NoiseSuppressor.create(recorder.audioSessionId)?.let { it.enabled = true; effects += it }
+            }
+            if (!phoneSound && AcousticEchoCanceler.isAvailable()) {
+                AcousticEchoCanceler.create(recorder.audioSessionId)?.let { it.enabled = true; effects += it }
+            }
+            recorder.startRecording()
+            check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "microphone busy" }
+        } catch (e: Exception) {
+            close()
+            throw e
+        }
+    }
+
+    fun close() {
+        effects.forEach { it.release() }
+        recorder.release()
+    }
+}
+
+/** Reads the microphone in 50 ms chunks until [keepGoing] is false. Blocking; the caller holds RECORD_AUDIO. */
+fun record(options: MicOptions, keepGoing: () -> Boolean, onChunk: (FloatArray) -> Unit) {
+    var mic = OpenMic(options, PhoneSound.on)
+    try {
         val cleaner = MicCleaner(options)
         val buffer = FloatArray(SAMPLE_RATE / 20)
         fun next() {
-            val read = recorder.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
+            // The phone-sound switch takes effect in the middle of a recording.
+            if (mic.phoneSound != PhoneSound.on) {
+                mic.close()
+                mic = OpenMic(options, PhoneSound.on)
+            }
+            val read = mic.recorder.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
             check(read >= 0) { "microphone read failed ($read)" }
-            if (read > 0) onChunk(buffer.copyOf(read).also(cleaner::clean).also(phone::mix))
+            if (read > 0) onChunk(buffer.copyOf(read).also(cleaner::clean))
         }
         while (keepGoing()) next()
         // 0.3 s more, so a word still being said when stop is tapped is not cut.
         if (options.tail) repeat(6) { next() }
     } finally {
-        phone.release()
-        suppressor?.release()
-        recorder.release()
+        mic.close()
     }
 }

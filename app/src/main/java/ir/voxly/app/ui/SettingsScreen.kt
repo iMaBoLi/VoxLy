@@ -34,7 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.voxly.app.MainViewModel
-import ir.voxly.app.asr.InternalAudio
+import ir.voxly.app.asr.PhoneSound
 import ir.voxly.app.data.Palette
 import ir.voxly.app.data.Settings
 
@@ -95,11 +95,9 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues) {
             Toggle("Each recording on a new line", null, s.newLine) { vm.update(s.copy(newLine = it)) }
         }
         Section("Recording") {
-            if (InternalAudio.supported) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                Toggle("Write the phone's sound too", "Videos and music on this phone, not calls. Android asks the first time.", InternalAudio.on) {
-                    InternalAudio.toggle(context)
-                }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Toggle("Write the phone's sound too", "Videos and music from the speaker. Off filters them out.", PhoneSound.on) {
+                PhoneSound.set(context, it)
             }
             Toggle("Keep screen on", null, s.keepScreenOn) { vm.update(s.copy(keepScreenOn = it)) }
             Toggle("Vibrate on tap", null, s.vibrate) { vm.update(s.copy(vibrate = it)) }

@@ -23,7 +23,7 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 
 ## New in 0.2.3
 
-- Writes the phone's own sound too (videos, music, games; Android 10+, not calls), with a new floating button.
+- A floating switch for the phone's own sound: on, speaker audio is written too; off, it is filtered out. No extra permission.
 - Animated floating microphone and message stage, new header with a typing switch.
 - The practice box in "Other apps" is now recognised as a message box.
 
