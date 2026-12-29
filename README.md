@@ -35,6 +35,14 @@ The button shows while the keyboard is open. Drag it anywhere. It never types in
 
 ## Build
 
+On the phone, in Termux (installs everything, saves `VoxLy.apk` to Downloads):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/iMaBoLi/VoxLy/main/scripts/termux-build.sh | bash
+```
+
+On a computer:
+
 Requires JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85 or newer.
 
 ```sh
