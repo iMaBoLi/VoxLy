@@ -55,10 +55,10 @@ fun VoxLogo(modifier: Modifier, active: Boolean = false) {
  * and the tail of the y carries on as a sound wave under the whole word.
  */
 @Composable
-fun Wordmark() {
+fun Wordmark(modifier: Modifier = Modifier.size(width = 141.dp, height = 52.dp)) {
     val motion = rememberInfiniteTransition(label = "word")
     val phase by motion.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "wave")
-    Canvas(Modifier.size(width = 141.dp, height = 52.dp).semantics { contentDescription = "VoxLy" }) {
+    Canvas(modifier.semantics { contentDescription = "VoxLy" }) {
         val u = size.height / 70f // drawn on a 190 x 70 grid
         val letters = Path().apply {
             moveTo(6 * u, 10 * u); lineTo(22 * u, 46 * u); lineTo(38 * u, 10 * u) // V

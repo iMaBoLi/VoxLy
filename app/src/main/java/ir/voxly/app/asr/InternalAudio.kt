@@ -37,12 +37,13 @@ object InternalAudio {
 
     var projection by mutableStateOf<MediaProjection?>(null)
         internal set
-    val on: Boolean get() = projection != null
+    internal var enabled by mutableStateOf(false)
+    val on: Boolean get() = enabled && projection != null
 
     fun toggle(context: Context) {
         if (!supported) return
-        if (on) {
-            context.stopService(Intent(context, CaptureService::class.java))
+        if (projection != null) {
+            enabled = !enabled // the permission is kept, so this is instant
         } else {
             context.startActivity(Intent(context, CaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
@@ -70,7 +71,7 @@ class PlaybackMixer {
     private val heard = FloatArray(SAMPLE_RATE / 20)
 
     fun mix(mic: FloatArray) {
-        val now = InternalAudio.projection
+        val now = InternalAudio.projection.takeIf { InternalAudio.on }
         if (now !== source) {
             release()
             source = now
@@ -119,7 +120,7 @@ class CaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         @Suppress("DEPRECATION")
         val data = intent?.getParcelableExtra<Intent>("data")
-        if (data == null) { // "Turn off" in the notification
+        if (data == null) { // "Stop capture" in the notification
             stopSelf()
             return START_NOT_STICKY
         }
@@ -128,8 +129,8 @@ class CaptureService : Service() {
         val off = PendingIntent.getService(this, 0, Intent(this, CaptureService::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, "sound")
             .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle("VoxLy can write the phone's sound")
-            .addAction(Notification.Action.Builder(null, "Turn off", off).build())
+            .setContentTitle("Phone sound is available to VoxLy")
+            .addAction(Notification.Action.Builder(null, "Stop capture", off).build())
             .build()
         startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         val granted = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, data)
@@ -147,6 +148,7 @@ class CaptureService : Service() {
             Handler(Looper.getMainLooper()),
         )
         InternalAudio.projection = granted
+        InternalAudio.enabled = true
         return START_NOT_STICKY
     }
 

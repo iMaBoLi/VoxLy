@@ -115,7 +115,7 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
         ) { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         Section("How it behaves") {
             if (InternalAudio.supported) {
-                Toggle("Write the phone's sound too", "Videos and music on this phone, not calls. Android asks each time.", InternalAudio.on) {
+                Toggle("Write the phone's sound too", "Videos and music on this phone, not calls. Android asks the first time.", InternalAudio.on) {
                     InternalAudio.toggle(context)
                 }
             }

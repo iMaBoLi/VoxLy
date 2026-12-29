@@ -97,7 +97,7 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues) {
         Section("Recording") {
             if (InternalAudio.supported) {
                 val context = androidx.compose.ui.platform.LocalContext.current
-                Toggle("Write the phone's sound too", "Videos and music on this phone, not calls. Android asks each time.", InternalAudio.on) {
+                Toggle("Write the phone's sound too", "Videos and music on this phone, not calls. Android asks the first time.", InternalAudio.on) {
                     InternalAudio.toggle(context)
                 }
             }
