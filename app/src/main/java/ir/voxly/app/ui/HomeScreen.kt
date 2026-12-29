@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -46,7 +45,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -95,7 +93,6 @@ import androidx.compose.ui.unit.sp
 import ir.voxly.app.MainViewModel
 import ir.voxly.app.Recording
 import ir.voxly.app.asr.spoken
-import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -193,7 +190,7 @@ private fun FirstRun(vm: MainViewModel, openModels: () -> Unit) {
 private fun MessageBox(vm: MainViewModel) {
     val busy = vm.recording != Recording.Idle
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle("Message")
             val words = wordCount(if (busy) vm.live.fullText else vm.text)
             Text(
@@ -202,7 +199,6 @@ private fun MessageBox(vm: MainViewModel) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ReadAloud(vm, enabled = !busy && vm.text.isNotBlank())
         }
         TranscriptView(vm)
     }
@@ -348,31 +344,6 @@ private fun RowScope.DockButton(icon: ImageVector, label: String, tint: Color, e
         }
         Text(label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
     }
-}
-
-/** Reads the text with the phone's own speech voice; tap again to stop. */
-@Composable
-private fun ReadAloud(vm: MainViewModel, enabled: Boolean) {
-    val context = LocalContext.current
-    var ready by remember { mutableStateOf(false) }
-    val tts = remember { TextToSpeech(context.applicationContext) { ready = it == TextToSpeech.SUCCESS } }
-    DisposableEffect(Unit) { onDispose { tts.shutdown() } }
-    LaunchedEffect(enabled) { if (!enabled) tts.stop() }
-    RoundIcon(
-        Icons.AutoMirrored.Rounded.VolumeUp, "Read aloud",
-        onClick = {
-            if (tts.isSpeaking) {
-                tts.stop()
-            } else if (tts.setLanguage(Locale.forLanguageTag(vm.settings.lang)) < TextToSpeech.LANG_AVAILABLE) {
-                vm.message = "This phone has no voice for the chosen language"
-            } else {
-                tts.speak(vm.text.take(TextToSpeech.getMaxSpeechInputLength()), TextToSpeech.QUEUE_FLUSH, null, "voxly")
-            }
-        },
-        tint = VoiceCyan,
-        enabled = enabled && ready,
-        size = 40.dp,
-    )
 }
 
 private fun wordCount(text: String) = text.split(Regex("\\s+")).count { it.isNotEmpty() }
