@@ -3,7 +3,8 @@
 param([switch]$Worker, [string]$Mirror = 'tuna')
 $ErrorActionPreference = 'Stop'
 
-# Where Rust is downloaded from. The mirrors help when static.rust-lang.org does not connect.
+# Where things are downloaded from. The mirrors help when Rust's or Google's servers do not connect.
+# Picking a mirror also takes the Android SDK, Gradle and the libraries from Tencent and Aliyun.
 $servers = [ordered]@{
     tuna     = @('TUNA mirror (China)', 'https://mirrors.tuna.tsinghua.edu.cn/rustup', '/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe')
     rsproxy  = @('RsProxy mirror (China)', 'https://rsproxy.cn', '/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe')
@@ -34,6 +35,27 @@ if ($Worker) {
                 Start-Sleep -Seconds 5
             }
         }
+    }
+    # Resumes a partial download and accepts the file only if its checksum is the official one.
+    function Get-File($url, $file, $algorithm, $hash) {
+        if ((Test-Path $file) -and (Get-FileHash $file -Algorithm $algorithm).Hash -eq $hash) { return }
+        Write-Host "Downloading $url (large files take a while)"
+        Retry curl.exe -sS -L --fail --connect-timeout 30 -C - -o $file $url
+        if ((Get-FileHash $file -Algorithm $algorithm).Hash -ne $hash) {
+            Remove-Item $file
+            throw "The downloaded file is damaged: $url. Run the build again."
+        }
+    }
+    # Downloads a zip with one top folder and puts that folder at $dest.
+    function Install-Zip($url, $algorithm, $hash, $dest) {
+        $zip = Join-Path $env:TEMP (Split-Path $url -Leaf)
+        Get-File $url $zip $algorithm $hash
+        $tmp = "$dest.tmp"
+        Remove-Item -Recurse -Force $tmp, $dest -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force $tmp | Out-Null
+        Run tar.exe -xf $zip -C $tmp   # much faster than Expand-Archive
+        Move-Item (Get-ChildItem $tmp | Select-Object -First 1).FullName $dest
+        Remove-Item -Recurse -Force $tmp, $zip
     }
     function Update-Path {
         $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
@@ -83,26 +105,55 @@ if ($Worker) {
         Step '2/4 Installing the Android SDK and NDK'
         $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
         $env:ANDROID_HOME = $sdk
-        $sdkmanager = "$sdk\cmdline-tools\latest\bin\sdkmanager.bat"
-        if (-not (Test-Path $sdkmanager)) {
-            New-Item -ItemType Directory -Force "$sdk\cmdline-tools" | Out-Null
-            $zip = "$env:TEMP\android-tools.zip"
-            Invoke-WebRequest 'https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip' -OutFile $zip
-            Remove-Item -Recurse -Force "$sdk\cmdline-tools\cmdline-tools", "$sdk\cmdline-tools\latest" -ErrorAction SilentlyContinue
-            Expand-Archive $zip "$sdk\cmdline-tools" -Force
-            Rename-Item "$sdk\cmdline-tools\cmdline-tools" 'latest'
-            Remove-Item $zip
+        # Fetched directly (sdkmanager cannot use a mirror); the checksums are Google's.
+        $androidRepo = if ($Mirror -eq 'official') { 'https://dl.google.com/android/repository' }
+            else { 'https://mirrors.cloud.tencent.com/AndroidSDK' }
+        $packages = @(
+            @('platforms\android-35', 'platform-35_r02.zip', '0bb560a90a7a2cbd0dd8348224d518b638fe7949'),
+            @('build-tools\34.0.0', 'build-tools_r34-windows.zip', '62cfde1b6fcc3ad12a4d2ba1b537e752768bfd47'),
+            @('ndk\27.2.12479018', 'android-ndk-r27c-windows.zip', 'ac5f7762764b1f15341094e148ad4f847d050c38')
+        )
+        foreach ($p in $packages) {
+            $dir, $file, $sha1 = $p
+            if (Test-Path "$sdk\$dir\source.properties") { continue }
+            New-Item -ItemType Directory -Force (Split-Path "$sdk\$dir") | Out-Null
+            Install-Zip "$androidRepo/$file" SHA1 $sha1 "$sdk\$dir"
         }
-        $parts = 'platforms\android-35', 'build-tools\34.0.0', 'ndk\27.2.12479018'
-        if ($parts | Where-Object { -not (Test-Path "$sdk\$_\source.properties") }) {
-            & { $ErrorActionPreference = 'Continue'; (1..50 | ForEach-Object { 'y' }) | & $sdkmanager --licenses | Out-Null }
-            Retry $sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'ndk;27.2.12479018'
+        # Accepts the Android SDK license, as the build requires.
+        New-Item -ItemType Directory -Force "$sdk\licenses" | Out-Null
+        if (-not (Test-Path "$sdk\licenses\android-sdk-license")) {
+            Set-Content "$sdk\licenses\android-sdk-license" "`n24333f8a63b6825ea9c5514f83c2829b004d1fee" -Encoding ascii
         }
 
         Step '3/4 Building the APK (the first time takes a while)'
         $repo = Split-Path $PSScriptRoot -Parent
         Push-Location $repo
-        try { Run .\gradlew.bat --build-cache assembleRelease } finally { Pop-Location }
+        try {
+            $gradle = '.\gradlew.bat'
+            $gradleArgs = @('--build-cache', 'assembleRelease')
+            if ($Mirror -ne 'official') {
+                # Same version as gradle/wrapper/gradle-wrapper.properties.
+                $home8 = "$env:LOCALAPPDATA\VoxLy\gradle-8.10.2"
+                if (-not (Test-Path "$home8\bin\gradle.bat")) {
+                    New-Item -ItemType Directory -Force (Split-Path $home8) | Out-Null
+                    Install-Zip 'https://mirrors.cloud.tencent.com/gradle/gradle-8.10.2-bin.zip' SHA256 '31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26' $home8
+                }
+                $gradle = "$home8\bin\gradle.bat"
+                $init = "$env:TEMP\voxly-mirrors.gradle"
+                Set-Content $init -Encoding ascii -Value @'
+def mirrors = { repos ->
+    repos.clear()
+    ['google', 'public', 'gradle-plugin'].each { name -> repos.maven { url = "https://maven.aliyun.com/repository/$name" } }
+}
+settingsEvaluated { s ->
+    mirrors(s.pluginManagement.repositories)
+    mirrors(s.dependencyResolutionManagement.repositories)
+}
+'@
+                $gradleArgs = @('-I', $init) + $gradleArgs
+            }
+            Run $gradle @gradleArgs
+        } finally { Pop-Location }
 
         Step '4/4 Copying the result'
         $out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'VoxLy.apk'
@@ -170,7 +221,7 @@ try {
         $l.ForeColor = Color '#6F7AA0'; $l.Font = Font 11; $l
     }
 
-    $serverLabel = Add-Control Label 24 278 212 22 'Rust download server'
+    $serverLabel = Add-Control Label 24 278 212 22 'Download servers'
     $serverLabel.ForeColor = Color '#B0B9D6'
     $combo = Add-Control ComboBox 24 302 212 28 ''
     $combo.DropDownStyle = 'DropDownList'
