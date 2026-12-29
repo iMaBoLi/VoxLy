@@ -168,7 +168,12 @@ settingsEvaluated { s ->
     mirrors(s.dependencyResolutionManagement.repositories)
 }
 '@
-                $gradleArgs = @('-I', $init) + $gradleArgs
+                # A slow mirror: Gradle gives up on a repository after 3 timeouts, so wait longer and try more.
+                $gradleArgs = @('-I', $init,
+                    '-Dorg.gradle.internal.repository.max.tentatives=6',
+                    '-Dorg.gradle.internal.repository.initial.backoff=500',
+                    '-Dorg.gradle.internal.http.connectionTimeout=60000',
+                    '-Dorg.gradle.internal.http.socketTimeout=60000') + $gradleArgs
             }
             Run $gradle @gradleArgs
         } finally { Pop-Location }
