@@ -7,7 +7,7 @@
 }
 :root[data-theme=dark] {
   --primary: #9D91FF; --on-primary: #150E52; --selected: #342A8C; --on-selected: #E4E0FF;
-  --bg: #111A33; --on: #EAEDF8; --card: #192444; --highest: #29365F; --variant: #B0B9D6; --outline: #6F7AA0; --line: #313D66;
+  --bg: #0D1230; --on: #EAEDF8; --card: #192444; --highest: #29365F; --variant: #B0B9D6; --outline: #6F7AA0; --line: #313D66;
   --inverse: #E6E0E9; --on-inverse: #322F35; --action: #6750A4; color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -89,3 +89,22 @@ input[type=range] { width: 100%; accent-color: var(--primary); height: 44px; }
 #snackbar { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-radius: 4px; background: var(--inverse); color: var(--on-inverse); font-size: 14px; }
 #snackbar span { flex: 1; }
 #snackbar button { color: var(--action); font-weight: 500; }
+
+/* ui/Aurora.kt and the action dock of HomeScreen.kt */
+#app { isolation: isolate; }
+#app::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: calc(.6 + var(--voice, 0) * .4);
+  background: radial-gradient(circle at 5% 12%, #7C6CFF3d, transparent 55%), radial-gradient(circle at 100% 45%, #35D0E53d, transparent 55%), radial-gradient(circle at 30% 100%, #FF5A5F38, transparent 55%); }
+#app.listening::before { animation: drift 9s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate(4%, -3%) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { #app.listening::before { animation: none; } }
+.tools { display: flex; justify-content: space-between; flex: none; }
+.paper { border-radius: 32px; border: 1px solid transparent; background: linear-gradient(color-mix(in srgb, var(--card) 80%, transparent), color-mix(in srgb, var(--card) 80%, transparent)) padding-box, linear-gradient(135deg, #35D0E560, #7C6CFF60, #FF5A5F60) border-box; }
+.listening .paper { border-width: 2px; background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #35D0E5, #7C6CFF, #FF5A5F) border-box; }
+.actions { background: color-mix(in srgb, var(--card) 85%, transparent); border-radius: 40px; margin-bottom: 8px; padding: 0 6px; }
+.dock-button { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 20px; font-size: 11px; }
+.dock-button i { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; background: #7C6CFF2e; }
+.dock-button svg { width: 20px; height: 20px; }
+.dock-button:not(:disabled):active { transform: scale(.94); }
+.pin { color: var(--line); font-size: 22px; }
+.pin[aria-pressed=true] { color: #7C6CFF; }
+header .logo { width: 34px; height: 34px; margin-left: 12px; }

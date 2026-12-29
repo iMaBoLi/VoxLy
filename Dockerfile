@@ -10,6 +10,7 @@ FROM caddy:2-alpine
 COPY web/Caddyfile /etc/caddy/Caddyfile
 COPY web/public /srv
 COPY --from=engine /src/web/engine/target/wasm32-unknown-unknown/release/voxly_web.wasm /srv/engine.wasm
+COPY docs/logo.svg /srv/logo.svg
 # Shared with the Android app, so both always show the same models and font.
 COPY app/src/main/java/ir/voxly/app/models/Catalog.kt /srv/Catalog.kt
 COPY app/src/main/res/font/vazirmatn.ttf /srv/vazirmatn.ttf

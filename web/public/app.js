@@ -1,7 +1,7 @@
 // The screens of the Android app (ui/*.kt, MainViewModel.kt, TypingService.kt), in the browser.
 import * as dictation from './dictation.js';
 import { icons } from './icons.js';
-import { Transcript, fieldWriter, hotwords, joined, parseCatalog, relativeTime } from './logic.js';
+import { Transcript, autoAction, fieldWriter, hotwords, joined, parseCatalog, relativeTime, spoken } from './logic.js';
 import * as models from './models.js';
 
 const catalog = parseCatalog(await (await fetch('Catalog.kt')).text());
@@ -12,7 +12,7 @@ const iconButton = (act, name, label, attrs = '') => `<button class="icon" data-
 const megabytes = (bytes) => `${Math.floor(bytes / 1e6)} MB`;
 const load = (key, fallback) => { try { return JSON.parse(localStorage[key]); } catch { return fallback; } };
 
-const settings = { modelId: 'fa', lang: 'fa', highAccuracy: true, hotwords: '', fontSize: 22, keepScreenOn: true, theme: 'system', typing: false, ...load('settings') };
+const settings = { modelId: 'fa', lang: 'fa', highAccuracy: true, hotwords: '', fontSize: 22, keepScreenOn: true, theme: 'system', voiceCommands: true, autoListen: true, typing: false, ...load('settings') };
 let history_ = load('history', []);
 let installed = await models.installed(catalog);
 let screen = 'home';
@@ -26,6 +26,9 @@ const sent = [];
 let draft = '';
 let dictating = false; // the floating bubble owns the current recording
 
+const say_ = (value) => (settings.voiceCommands ? spoken(value) : value);
+const wordCount = (value) => value.split(/\s+/).filter(Boolean).length;
+const dock = (act, name, label) => `<button class="dock-button" data-act="${act}"><i>${svg(name)}</i>${label}</button>`;
 const model = () => catalog.models.find((m) => m.id === settings.modelId) ?? catalog.models[0];
 const ready = () => installed.has(model().id);
 
@@ -98,7 +101,7 @@ async function start() {
     if (e.name === 'NotAllowedError') say('Microphone permission is needed to transcribe', 'Settings', () => say("Open the lock icon in the address bar and allow the microphone."));
     else say(`Transcription stopped: ${e.message}`);
   }
-  const said = final.fullText.trim();
+  const said = say_(final.fullText.trim());
   if (said) {
     text = joined(text, said);
     saveHistory([{ time: Date.now(), text: said }, ...history_]);
@@ -157,14 +160,15 @@ const views = {
           <p>Download the ${m.languages[0].title} model once (${megabytes(m.asset.size)}). After that, no internet is needed.</p>
           ${job ? `<progress data-model="${m.id}" value="${job.progress}"></progress>` : '<button class="filled" data-act="download">Download model</button>'}
           ${iconButton('models', 'translate', 'Other languages')}</div>`;
-    return `<div class="home"><button class="chip" data-act="models">${svg('translate')}${language.title}</button>
+    return `<div class="home"><div class="tools"><button class="chip" data-act="models">${svg('translate')}${language.title}</button>
+      <button class="chip" data-act="speak">Read aloud</button></div>
       <div class="paper">${paper}</div>
       <canvas class="wave" aria-hidden="true"></canvas>
       <div class="status"></div>
       <div class="actions">
-        ${iconButton('copy', 'content_copy', 'Copy')}${iconButton('share', 'share', 'Share')}
+        ${dock('copy', 'content_copy', 'Copy')}${dock('share', 'share', 'Share')}
         <div class="orb"><canvas width="256" height="256" aria-hidden="true"></canvas><button data-act="record"></button></div>
-        ${iconButton('save', 'save_alt', 'Save file')}${iconButton('clear', 'delete_sweep', 'Clear')}
+        ${dock('save', 'save_alt', 'Save')}${dock('clear', 'delete_sweep', 'Clear')}
       </div></div>`;
   },
 
@@ -182,11 +186,13 @@ const views = {
       <input type="checkbox" role="switch" class="switch" data-setting="${key}" ${settings[key] ? 'checked' : ''}></label>`;
     return `<div class="list settings">
       <div class="card pad"><span class="title">Type into other apps</span>
-        <span class="small">A floating microphone appears with the keyboard, in Telegram or any app. Tap it and speak; the words are typed live. It uses Android's accessibility permission only to write into the field you are typing in. Nothing leaves your phone.</span>
+        <span class="small">Tap a message box in Telegram or any app and speak; the words are typed live. A floating microphone pauses it. It uses Android's accessibility permission only to write into the field you are typing in. Nothing leaves your phone.</span>
         <span class="small muted">A browser cannot draw over other apps, so here it is tried in a test chat.</span>
         <button class="filled" data-act="typing">${settings.typing ? 'On. Manage' : 'Turn on'}</button>
         ${settings.typing ? '<button class="filled" data-act="chat">Open test chat</button>' : ''}</div>
       ${toggle('highAccuracy', 'High accuracy', 'More accurate, uses more battery. Turn off on a slow phone.')}
+      ${toggle('voiceCommands', 'Voice commands', 'Say "new line", "new paragraph" or "question mark" (Persian too).')}
+      ${toggle('autoListen', 'Listen automatically', 'In other apps, tap a message box and just speak. Tap the floating microphone to pause.')}
       ${toggle('keepScreenOn', 'Keep screen on while recording')}
       <div><label class="field"><span>Keywords</span><textarea data-setting="hotwords" rows="3">${esc(settings.hotwords)}</textarea></label>
         <div class="small muted" style="padding:4px 16px 0">Names and terms to spell correctly, one per line.</div></div>
@@ -220,14 +226,14 @@ function renderList() {
     }).join('');
   } else {
     const q = query.history.trim().toLowerCase();
-    list.innerHTML = history_.map((e, i) => (e.text.toLowerCase().includes(q) ? `<div class="card" data-index="${i}">
+    list.innerHTML = history_.map((e, i) => [e, i]).sort(([a], [b]) => !!b.pinned - !!a.pinned).map(([e, i]) => (e.text.toLowerCase().includes(q) ? `<div class="card" data-index="${i}">
       <button class="clamp" dir="auto" data-act="open">${esc(e.text)}</button>
-      <div class="row"><span class="grow small muted">${relativeTime(e.time)}</span>${iconButton('shareEntry', 'share', 'Share')}${iconButton('deleteEntry', 'delete', 'Delete')}</div></div>` : '')).join('');
+      <div class="row"><span class="grow small muted">${relativeTime(e.time)}</span><button class="icon pin" data-act="pin" aria-label="${e.pinned ? 'Unpin' : 'Pin'}" aria-pressed="${!!e.pinned}">★</button>${iconButton('shareEntry', 'share', 'Share')}${iconButton('deleteEntry', 'delete', 'Delete')}</div></div>` : '')).join('');
   }
 }
 
 function render() {
-  $('#bar').innerHTML = `${screen === 'home' ? '' : iconButton('back', 'arrow_back', 'Back')}<h1>${titles[screen]}</h1>
+  $('#bar').innerHTML = `${screen === 'home' ? '' : iconButton('back', 'arrow_back', 'Back')}${screen === 'home' ? '<img class="logo" src="logo.svg" alt="">' : ''}<h1>${titles[screen]}</h1>
     ${screen === 'home' ? iconButton('history', 'history', 'History') + iconButton('settings', 'settings', 'Settings') : ''}`;
   const scroll = $('#screen > .list')?.scrollTop;
   const same = $('#screen').dataset.name === screen;
@@ -253,16 +259,17 @@ function update() {
     if (!busy) {
       if (area.value !== text) area.value = text;
     } else {
-      const settled = live.committedText;
-      const whole = joined(text, live.fullText);
+      const settled = say_(live.committedText);
+      const full = say_(live.fullText);
+      const whole = joined(text, full);
       const solid = settled ? joined(text, settled) : text;
       const from = settled ? solid.length : text.trimEnd().length;
-      shown.innerHTML = esc(solid) + (live.fullText ? `<span class="faint">${esc(whole.slice(from))}</span>` : '');
+      shown.innerHTML = esc(solid) + (full ? `<span class="faint">${esc(whole.slice(from))}</span>` : '');
       shown.scrollTo({ top: shown.scrollHeight, behavior: 'smooth' });
     }
   }
   status();
-  for (const act of ['copy', 'share', 'save', 'clear']) $(`[data-act=${act}]`).disabled = busy || !text.trim();
+  for (const act of ['copy', 'share', 'save', 'clear', 'speak']) $(`[data-act=${act}]`).disabled = busy || !text.trim();
   const button = $('.orb button');
   button.disabled = !ready() || recording === 'finishing';
   const state = recording === 'finishing' ? 'finishing' : busy ? 'rec' : 'idle';
@@ -278,11 +285,10 @@ function status() {
   const line = $('.status');
   if (!line) return;
   const s = Math.floor((Date.now() - listeningSince) / 1000);
-  const words = text.trim().split(/\s+/).length;
-  line.textContent = {
-    idle: !ready() ? '' : !text.trim() ? 'Tap to speak' : `${words} words`,
+    line.textContent = {
+    idle: !ready() ? '' : !text.trim() ? 'Tap to speak' : `${wordCount(text)} words · ${text.length} characters`,
     preparing: 'Loading model…',
-    listening: `Listening  ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
+    listening: `Listening  ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${wordCount(live.fullText)} words`,
     finishing: 'Finishing…',
   }[recording];
 }
@@ -292,6 +298,8 @@ setInterval(() => recording === 'listening' && status(), 500);
 function draw(time) {
   requestAnimationFrame(draw);
   loudness += (level - loudness) * 0.25;
+  $('#app').style.setProperty('--voice', loudness.toFixed(3));
+  $('#app').classList.toggle('listening', recording === 'listening' || dictating);
   const wave = $('canvas.wave');
   if (!wave) return;
   const active = recording !== 'idle';
@@ -333,6 +341,8 @@ function draw(time) {
 
 let place = { x: Infinity, y: 200 };
 let refreshBubble = () => {};
+let paused = false; // the bubble was tapped off; lasts until the field loses focus
+let dictationField; // the field the current dictation writes into
 // Chrome has no onfocusin property, so these must be listeners.
 for (const type of ['focusin', 'focusout']) document.addEventListener(type, () => setTimeout(() => $('.bubble') && refreshBubble()));
 
@@ -345,8 +355,17 @@ function setupBubble() {
   };
   const show = () => {
     const on = document.activeElement;
-    bubble.hidden = !settings.typing || !(dictating || on?.matches('#screen input, #screen textarea'));
+    const editable = !!on?.matches('#screen input, #screen textarea');
+    bubble.hidden = !settings.typing || !(dictating || editable);
     position();
+    if (!editable) paused = false; // the browser's stand-in for "the keyboard closed"
+    if (!settings.typing) return;
+    const action = autoAction({
+      auto: settings.autoListen, keyboard: editable, editable, password: on?.type === 'password',
+      paused, running: dictating, sameField: on === dictationField,
+    });
+    if (action === 'start') listen();
+    if (action === 'stop') dictation.stop();
   };
   const paint = () => {
     bubble.classList.toggle('rec', dictating);
@@ -373,27 +392,31 @@ function setupBubble() {
   bubble.onpointerup = () => {
     down = undefined;
     if (dragged) return;
+    paused = dictating;
     if (dictating) dictation.stop();
-    else dictate(() => { paint(); show(); });
+    else listen();
   };
   bubble.onkeydown = (e) => { if (e.key === 'Enter') bubble.onpointerup(); };
+  const listen = () => dictate(() => { paint(); show(); });
   paint();
   show();
 }
 
 async function dictate(changed) {
-  if (!ready()) return say('Open VoxLy and download a model first');
+  if (dictating) return;
+  if (!ready()) { paused = true; return say('Open VoxLy and download a model first'); }
   const field = document.activeElement;
   if (!field?.matches('textarea, input') || field.type === 'password') return say('Tap a text field first');
   const write = fieldWriter(field);
   let stale = false;
   const type = (t) => {
     if (stale) return;
-    stale = !field.isConnected || !write(t.fullText.trim());
+    stale = !field.isConnected || !write(say_(t.fullText.trim()));
     if (field.id === 'draft' && !stale) draft = field.value;
     if (stale) dictation.stop();
   };
   dictating = true;
+  dictationField = field;
   changed();
   try {
     type(await dictation.run(config(), {
@@ -401,8 +424,9 @@ async function dictate(changed) {
       onLevel: (l) => $('.bubble')?.style.setProperty('--level', l),
       onText: type,
     }));
-    if (stale) say('Dictation stopped: the text field changed');
+    if (stale && !settings.autoListen) say('Dictation stopped: the text field changed');
   } catch (e) {
+    paused = true;
     say(e.name === 'NotAllowedError' ? 'Open VoxLy and allow the microphone first' : `Transcription stopped: ${e.message}`);
   }
   dictating = false;
@@ -470,10 +494,19 @@ const actions = {
     }
     render();
   },
+  speak() {
+    if (speechSynthesis.speaking) return speechSynthesis.cancel();
+    const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(settings.lang));
+    if (!voice) return say('This phone has no voice for the chosen language');
+    speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { voice, lang: voice.lang }));
+  },
+  pin(_, __, entry) { entry.pinned = !entry.pinned; saveHistory(history_); render(); },
   send() {
     const field = $('#draft');
     if (field.value.trim()) sent.push(field.value);
     draft = field.value = '';
+    if (dictating) dictation.stop();
+    field.focus();
     $('.chat').insertAdjacentHTML('beforeend', sent.length ? `<div class="message" dir="auto">${esc(sent.at(-1))}</div>` : '');
   },
   open(_, __, entry) { if (recording === 'idle') { text = entry.text; window.history.back(); } },
