@@ -26,28 +26,30 @@ var VoiceCyan by mutableStateOf(Color(0xFF35D0E5))
     private set
 var VoiceViolet by mutableStateOf(Color(0xFF7C6CFF))
     private set
+var ButtonStart by mutableStateOf(Color(0xFF6A5AF0))
+    private set
+var ButtonEnd by mutableStateOf(Color(0xFFC24BB4))
+    private set
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF2563EB), onPrimary = Color.White,
-    primaryContainer = Color(0xFFDBEAFE), onPrimaryContainer = Color(0xFF12366F),
-    secondary = Color(0xFF0284C7), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE0F2FE), onSecondaryContainer = Color(0xFF0C4A6E),
-    background = Color(0xFFF6F8FC), onBackground = Color(0xFF172033),
-    surface = Color(0xFFF6F8FC), onSurface = Color(0xFF172033),
-    surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFF0F4FA),
-    surfaceContainerHighest = Color(0xFFE7EEF8),
-    onSurfaceVariant = Color(0xFF53627A), outline = Color(0xFF8998AF), outlineVariant = Color(0xFFDCE4EF),
+    primary = Color(0xFF5B4BE0), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE4E0FF), onPrimaryContainer = Color(0xFF1D1466),
+    secondaryContainer = Color(0xFFE4E0FF), onSecondaryContainer = Color(0xFF1D1466),
+    background = Color(0xFFF4F6FB), onBackground = Color(0xFF111A33),
+    surface = Color(0xFFF4F6FB), onSurface = Color(0xFF111A33),
+    surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color(0xFFE8EBF5),
+    onSurfaceVariant = Color(0xFF4A5472), outline = Color(0xFF8E97B3), outlineVariant = Color(0xFFD5DAEA),
 )
 private val Dark = darkColorScheme(
-    primary = Color(0xFF60A5FA), onPrimary = Color(0xFF08234A),
-    primaryContainer = Color(0xFF173B67), onPrimaryContainer = Color(0xFFDBEAFE),
-    secondary = Color(0xFF38BDF8), onSecondary = Color(0xFF08283B),
-    secondaryContainer = Color(0xFF12374F), onSecondaryContainer = Color(0xFFD7F0FF),
-    background = Color(0xFF0B1220), onBackground = Color(0xFFE7EDF6),
-    surface = Color(0xFF0B1220), onSurface = Color(0xFFE7EDF6),
-    surfaceContainerLow = Color(0xFF111C2E), surfaceContainer = Color(0xFF13213A), surfaceContainerHigh = Color(0xFF1B2B47),
-    surfaceContainerHighest = Color(0xFF243858),
-    onSurfaceVariant = Color(0xFFB2C0D4), outline = Color(0xFF7D91AE), outlineVariant = Color(0xFF2B3D59),
+    primary = Color(0xFF9D91FF), onPrimary = Color(0xFF150E52),
+    primaryContainer = Color(0xFF342A8C), onPrimaryContainer = Color(0xFFE4E0FF),
+    secondaryContainer = Color(0xFF342A8C), onSecondaryContainer = Color(0xFFE4E0FF),
+    background = Color(0xFF0D1230), onBackground = Color(0xFFEAEDF8),
+    surface = Color(0xFF0D1230), onSurface = Color(0xFFEAEDF8),
+    surfaceContainerLow = Color(0xFF192444), surfaceContainer = Color(0xFF192444), surfaceContainerHigh = Color(0xFF202C51),
+    surfaceContainerHighest = Color(0xFF29365F),
+    onSurfaceVariant = Color(0xFFB0B9D6), outline = Color(0xFF6F7AA0), outlineVariant = Color(0xFF313D66),
 )
 
 private val Vazirmatn = FontFamily(
@@ -72,11 +74,13 @@ private val AppType = Typography().run {
 
 /** [theme]: "system", "light", "dark" or "black"; [accent]: a [Palette] name. */
 @Composable
-fun VoxTheme(theme: String = "system", accent: String = "ocean", content: @Composable () -> Unit) {
+fun VoxTheme(theme: String = "system", accent: String = "violet", content: @Composable () -> Unit) {
     val palette = Palette.of(accent)
     SideEffect {
         VoiceViolet = Color(palette.main)
         VoiceCyan = Color(palette.second)
+        ButtonStart = Color(palette.buttonStart)
+        ButtonEnd = Color(palette.buttonEnd)
     }
     val dark = theme == "dark" || theme == "black" || (theme == "system" && isSystemInDarkTheme())
     var colors = if (dark) Dark else Light
@@ -86,8 +90,8 @@ fun VoxTheme(theme: String = "system", accent: String = "ocean", content: @Compo
     if (theme == "black") {
         colors = colors.copy(
             background = Color.Black, surface = Color.Black,
-            surfaceContainerLow = Color(0xFF080D16), surfaceContainer = Color(0xFF0C1422),
-            surfaceContainerHigh = Color(0xFF142137), surfaceContainerHighest = Color(0xFF1D2E49),
+            surfaceContainerLow = Color(0xFF0C0C10), surfaceContainer = Color(0xFF0C0C10),
+            surfaceContainerHigh = Color(0xFF15151C), surfaceContainerHighest = Color(0xFF22222C),
         )
     }
     MaterialTheme(colorScheme = colors, typography = AppType, content = content)

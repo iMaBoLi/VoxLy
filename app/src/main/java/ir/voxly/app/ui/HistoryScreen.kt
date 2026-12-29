@@ -78,9 +78,9 @@ fun HistoryScreen(vm: MainViewModel, padding: PaddingValues, openHome: () -> Uni
                         RoundIcon(
                             Icons.Rounded.Star, if (entry.pinned) "Unpin" else "Pin",
                             { vm.saveHistory(vm.history.map { if (it == entry) it.copy(pinned = !it.pinned) else it }) },
-                            tint = if (entry.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, size = 40.dp,
+                            tint = if (entry.pinned) VoiceViolet else MaterialTheme.colorScheme.outlineVariant, size = 40.dp,
                         )
-                        RoundIcon(Icons.Rounded.Share, "Share", { share(context, entry.text) }, tint = MaterialTheme.colorScheme.secondary, size = 40.dp)
+                        RoundIcon(Icons.Rounded.Share, "Share", { share(context, entry.text) }, tint = VoiceCyan, size = 40.dp)
                         RoundIcon(Icons.Rounded.Delete, "Delete", { vm.saveHistory(vm.history - entry) }, tint = RecordRed, size = 40.dp)
                     }
                 }

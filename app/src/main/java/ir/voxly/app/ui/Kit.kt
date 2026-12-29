@@ -48,14 +48,15 @@ import androidx.compose.ui.unit.dp
 
 /* The shared pieces every screen is built from. */
 
-val VoiceBrush: Brush get() = Brush.linearGradient(listOf(VoiceViolet, VoiceCyan))
+val VoiceBrush: Brush get() = Brush.linearGradient(listOf(VoiceCyan, VoiceViolet, RecordRed))
+val ButtonBrush: Brush get() = Brush.linearGradient(listOf(ButtonStart, ButtonEnd))
 
 /** Clickable that shrinks a little under the finger and springs back. */
 @Composable
 fun Modifier.pressable(enabled: Boolean = true, role: Role = Role.Button, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.98f else 1f, spring(dampingRatio = 0.7f, stiffness = 700f), label = "press")
+    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.4f, stiffness = 600f), label = "press")
     return graphicsLayer {
         scaleX = scale
         scaleY = scale
@@ -64,13 +65,15 @@ fun Modifier.pressable(enabled: Boolean = true, role: Role = Role.Button, onClic
 
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, highlight: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
+    val line = if (highlight) VoiceBrush else Brush.linearGradient(
+        listOf(VoiceViolet.copy(alpha = 0.35f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+    )
     Surface(
         modifier,
-        shape = RoundedCornerShape(22.dp),
-        color = colors.surfaceContainer,
-        contentColor = colors.onSurface,
-        border = BorderStroke(if (highlight) 1.5.dp else 1.dp, if (highlight) colors.primary.copy(alpha = 0.55f) else colors.outlineVariant.copy(alpha = 0.7f)),
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.82f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(if (highlight) 2.dp else 1.dp, line),
     ) {
         Column(content = content)
     }
@@ -79,11 +82,10 @@ fun GlassCard(modifier: Modifier = Modifier, highlight: Boolean = false, content
 @Composable
 fun GradientButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.pressable(onClick = onClick).clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primary).padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier.pressable(onClick = onClick).clip(CircleShape).background(ButtonBrush).padding(horizontal = 22.dp, vertical = 12.dp),
         Alignment.Center,
     ) {
-        Text(text, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge)
+        Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -94,20 +96,21 @@ fun RoundIcon(
 ) {
     Box(
         modifier.size(size).alpha(if (enabled) 1f else 0.38f).pressable(enabled, onClick = onClick)
-            .clip(RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.1f)),
+            .clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.18f)),
         Alignment.Center,
     ) {
-        Icon(icon, label, Modifier.size(size / 2), tint = tint)
+        Icon(icon, label, Modifier.size(size / 2), tint = MaterialTheme.colorScheme.onSurface)
     }
 }
 
 /** A pill that is filled when [selected]. */
 @Composable
 fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val fill = if (selected) colors.primaryContainer else colors.surfaceContainerHighest
-    Box(modifier.pressable(role = Role.RadioButton, onClick = onClick).clip(RoundedCornerShape(14.dp)).background(fill).padding(horizontal = 14.dp, vertical = 9.dp)) {
-        Text(text, color = if (selected) colors.onPrimaryContainer else colors.onSurface, style = MaterialTheme.typography.labelLarge)
+    val fill = if (selected) ButtonBrush else Brush.linearGradient(
+        listOf(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.surfaceContainerHighest),
+    )
+    Box(modifier.pressable(role = Role.RadioButton, onClick = onClick).clip(CircleShape).background(fill).padding(horizontal = 16.dp, vertical = 9.dp)) {
+        Text(text, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -126,7 +129,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, hint: String) {
         placeholder = { Text(hint) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
+        shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -148,13 +151,13 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 fun VoxSnackbar(data: SnackbarData) {
     val label = data.visuals.actionLabel
     val action: (@Composable () -> Unit)? = if (label == null) null else {
-        @Composable { TextButton(onClick = { data.performAction() }) { Text(label, color = MaterialTheme.colorScheme.primary) } }
+        @Composable { TextButton(onClick = { data.performAction() }) { Text(label, color = VoiceCyan) } }
     }
     Snackbar(
         modifier = Modifier.padding(12.dp),
-        shape = RoundedCornerShape(18.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(22.dp),
+        containerColor = Color(0xF21B1F4B),
+        contentColor = Color.White,
         action = action,
     ) {
         Row(Modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
