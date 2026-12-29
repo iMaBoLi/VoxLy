@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.1" src="https://img.shields.io/badge/version-0.1-7C6CFF">
+  <img alt="Version 0.2.1" src="https://img.shields.io/badge/version-0.2.1-7C6CFF">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-35D0E5">
   <img alt="Offline" src="https://img.shields.io/badge/works-offline-111A33">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-FF5A5F">
@@ -15,7 +15,18 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
   <img src="docs/demo.svg" alt="Tap a message box, speak, and the words are typed live" width="100%">
 </p>
 
-> **Status:** version 0.1. The Android code has not been compiled or tested yet.
+<p align="center">
+  <img src="docs/features.svg" alt="A new look in 0.2.1: live voice spectrum, animated dock, voice typing in other apps" width="100%">
+</p>
+
+> **Status:** version 0.2.1. This release has not been built or tested yet.
+
+## New in 0.2.1
+
+- A new icon, header and look across every screen
+- A live voice spectrum, animated message box, microphone button and status
+- A new language screen, and recent texts in their own tile
+- **Other apps** screen: setup steps that tick themselves, a practice box and the last thing that happened
 
 ## Features
 
@@ -28,18 +39,18 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 | 📌 **Pinned history** | keep important notes on top |
 | ⚡ **Quick start** | the model is preloaded and the microphone records while it loads |
 | 🌍 **Dozens of languages** | Persian by default |
-| 🌊 **Voice UI** | aurora background, glowing transcript and a wave that follows your voice |
+| 🌊 **Voice UI** | aurora background, animated words and a spectrum that follows your voice |
 | 📝 **Notes** | paragraphs, keywords, editing, searchable history, copy, share, save |
 | ⚙️ **Your way** | high-accuracy mode, text size, light and dark themes |
 
 ## Type into other apps
 
 1. In VoxLy, download a model.
-2. Open **Settings → Type into other apps → Turn on**, allow the microphone, then enable *VoxLy voice typing* in Accessibility.
+2. Open **Other apps** on the home screen and follow the steps until they are all ticked.
 3. On Android 13+, if it is greyed out: **App info → ⋮ → Allow restricted settings**.
 4. Open a chat, tap the text field and speak. No button needed.
 
-Listening runs while the keyboard is open. Tap the floating microphone to pause it, drag it anywhere, or turn off **Listen automatically** in Settings. It never types into password fields.
+Listening runs while the keyboard is open. Tap the floating microphone to pause it, drag it anywhere, or turn off **Listen automatically** on the Other apps screen. If the floating microphone never appears, turn on **Always show the microphone** there. It never types into password fields.
 
 ## Build
 
