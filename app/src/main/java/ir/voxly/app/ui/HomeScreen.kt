@@ -143,7 +143,7 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
                 Tile(Icons.Rounded.Translate, language.title, if (vm.ready) "Ready offline" else "Download", VoiceCyan, !busy) { open(Screen.Models) }
                 Tile(Icons.Rounded.History, "Recent", "${vm.history.size} saved", VoiceViolet, !busy) { open(Screen.History) }
-                Tile(Icons.Rounded.Apps, "Other apps", "Voice typing", RecordRed, !busy) { open(Screen.Apps) }
+                Tile(Icons.Rounded.Apps, "Other apps", if (vm.settings.typingOn) "Typing on" else "Typing off", RecordRed, !busy) { open(Screen.Apps) }
             }
         }
         GlassCard(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), highlight = busy) {

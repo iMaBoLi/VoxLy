@@ -68,7 +68,7 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
         refresh()
         if (!it) openAppSettings(context)
     }
-    val working = enabled && allowed && vm.ready && TypingService.connected
+    val working = s.typingOn && enabled && allowed && vm.ready && TypingService.connected
 
     Column(
         Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -77,8 +77,20 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
         GlassCard(Modifier.fillMaxWidth(), highlight = working) {
             Column(Modifier.fillMaxWidth().padding(18.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
                 VoxLogo(Modifier.size(76.dp), active = working)
-                Text(if (working) "Voice typing is ready" else "Finish the steps below", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    when {
+                        !s.typingOn -> "Voice typing is off"
+                        working -> "Voice typing is ready"
+                        else -> "Finish the steps below"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                )
                 Text("Tap a message box in any app and speak. The words are typed live.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Section("Other apps") {
+            Toggle("Voice typing in other apps", "Off hides the floating microphone and stops listening.", s.typingOn) {
+                vm.update(s.copy(typingOn = it))
             }
         }
         Step(1, "Allow the microphone", null, allowed, "Allow") { microphone.launch(Manifest.permission.RECORD_AUDIO) }

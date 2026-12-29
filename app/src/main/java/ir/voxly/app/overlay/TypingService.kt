@@ -4,6 +4,7 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.view.Gravity
@@ -53,11 +54,14 @@ class TypingService : AccessibilityService() {
     private var writer: FieldWriter? = null
     private var paused = false // tapped off; lasts until the keyboard closes
     private var stopping = false
+    private var watching: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private val windowManager get() = getSystemService(WindowManager::class.java)
 
     override fun onServiceConnected() {
         connected = true
         status = "Service started"
+        // The switch inside VoxLy takes effect at once, not on the next screen event.
+        watching = SettingsStore(this).watch { if (bubble != null) sync() }
         if (bubble != null) return
         val place = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -116,6 +120,10 @@ class TypingService : AccessibilityService() {
 
     private fun sync() {
         showOrHide()
+        if (!SettingsStore(this).load().typingOn) {
+            if (job?.isActive == true) end()
+            return
+        }
         val keyboard = keyboardOpen()
         if (!keyboard) paused = false
         val running = job?.isActive == true
@@ -154,13 +162,14 @@ class TypingService : AccessibilityService() {
     }
 
     private fun showOrHide() {
-        val needed = job?.isActive == true || keyboardOpen() || SettingsStore(this).load().alwaysBubble
+        val settings = SettingsStore(this).load()
+        val needed = settings.typingOn && (job?.isActive == true || keyboardOpen() || settings.alwaysBubble)
         bubble?.visibility = if (needed) View.VISIBLE else View.GONE
     }
 
     /** Started by itself, it stays silent when something is missing instead of repeating a message. */
     private fun start(byHand: Boolean) {
-        if (job?.isActive == true) return
+        if (job?.isActive == true || !SettingsStore(this).load().typingOn) return
         fun refuse(message: String) {
             paused = true
             status = message

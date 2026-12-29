@@ -1,6 +1,7 @@
 package ir.voxly.app.data
 
 import android.content.Context
+import android.content.SharedPreferences
 
 data class Settings(
     val modelId: String = "fa",
@@ -13,6 +14,7 @@ data class Settings(
     val voiceCommands: Boolean = true,
     val autoListen: Boolean = true,
     val alwaysBubble: Boolean = false,
+    val typingOn: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -31,14 +33,20 @@ class SettingsStore(context: Context) {
             voiceCommands = prefs.getBoolean("voiceCommands", d.voiceCommands),
             autoListen = prefs.getBoolean("autoListen", d.autoListen),
             alwaysBubble = prefs.getBoolean("alwaysBubble", d.alwaysBubble),
+            typingOn = prefs.getBoolean("typingOn", d.typingOn),
         )
     }
+
+    /** Calls [changed] after every save; keep the returned listener, Android only holds it weakly. */
+    fun watch(changed: () -> Unit) =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> changed() }
+            .also(prefs::registerOnSharedPreferenceChangeListener)
 
     fun save(s: Settings) = prefs.edit()
         .putString("modelId", s.modelId).putString("lang", s.lang)
         .putBoolean("highAccuracy", s.highAccuracy).putString("hotwords", s.hotwords)
         .putFloat("fontSize", s.fontSize).putBoolean("keepScreenOn", s.keepScreenOn)
         .putString("theme", s.theme).putBoolean("voiceCommands", s.voiceCommands).putBoolean("autoListen", s.autoListen)
-        .putBoolean("alwaysBubble", s.alwaysBubble)
+        .putBoolean("alwaysBubble", s.alwaysBubble).putBoolean("typingOn", s.typingOn)
         .apply()
 }
