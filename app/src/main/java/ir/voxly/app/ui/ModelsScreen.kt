@@ -1,24 +1,27 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ir.voxly.app.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,55 +30,69 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ir.voxly.app.MainViewModel
 import ir.voxly.app.Recording
 import ir.voxly.app.models.Catalog
 import ir.voxly.app.models.Model
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ModelsScreen(vm: MainViewModel, padding: PaddingValues) {
     var query by rememberSaveable { mutableStateOf("") }
-    val shown = Catalog.models.filter { model -> model.languages.any { query in it.title || it.code.startsWith(query, true) } }
-    LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
-        item {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search languages") }, singleLine = true)
-        }
-        items(shown, key = Model::id) { model ->
-            val installed = model.id in vm.installed
-            val progress = vm.downloads[model.id]
-            Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(model.languages.joinToString(", ") { it.title }, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                if (installed) "Installed" else megabytes(model.asset.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+    val shown = Catalog.models.filter { model ->
+        model.languages.any { it.title.contains(query.trim(), ignoreCase = true) || it.code.startsWith(query.trim(), true) }
+    }
+    val (mine, others) = shown.partition { it.id in vm.installed }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(padding),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { SearchField(query, { query = it }, "Search languages") }
+        if (mine.isNotEmpty()) item { SectionTitle("On this phone") }
+        items(mine, key = Model::id) { ModelCard(vm, it, Modifier.animateItem()) }
+        if (others.isNotEmpty()) item { SectionTitle("Available to download") }
+        items(others, key = Model::id) { ModelCard(vm, it, Modifier.animateItem()) }
+    }
+}
+
+@Composable
+private fun ModelCard(vm: MainViewModel, model: Model, modifier: Modifier) {
+    val installed = model.id in vm.installed
+    val progress = vm.downloads[model.id]
+    val inUse = installed && vm.settings.modelId == model.id
+    GlassCard(modifier.fillMaxWidth(), highlight = inUse) {
+        Column(Modifier.animateContentSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(50.dp).clip(RoundedCornerShape(18.dp)).background(if (installed) VoiceBrush else ButtonBrush), Alignment.Center) {
+                    Text(model.languages.first().code.uppercase(), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(model.languages.joinToString(", ") { it.title }, style = MaterialTheme.typography.titleMedium)
+                    Text(
                         when {
-                            progress != null -> IconButton(onClick = { vm.cancelDownload(model) }) { Icon(Icons.Rounded.Close, "Cancel download") }
-                            installed -> IconButton(enabled = vm.recording == Recording.Idle, onClick = { vm.delete(model) }) {
-                                Icon(Icons.Rounded.Delete, "Delete model")
-                            }
-                            else -> IconButton(onClick = { vm.download(model) }) { Icon(Icons.Rounded.Download, "Download model") }
-                        }
-                    }
-                    if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    if (installed) {
-                        androidx.compose.foundation.layout.FlowRow {
-                            for (language in model.languages) {
-                                FilterChip(
-                                    selected = vm.settings.modelId == model.id && vm.settings.lang == language.code,
-                                    onClick = { vm.select(model, language.code) },
-                                    label = { Text(language.title) },
-                                    modifier = Modifier.padding(end = 8.dp),
-                                )
-                            }
-                        }
+                            progress != null -> "Downloading ${(progress * 100).toInt()}% of ${megabytes(model.asset.size)}"
+                            inUse -> "In use now"
+                            installed -> "Ready, tap a language to use it"
+                            else -> megabytes(model.asset.size)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                when {
+                    progress != null -> RoundIcon(Icons.Rounded.Close, "Cancel download", { vm.cancelDownload(model) }, tint = RecordRed)
+                    installed -> RoundIcon(Icons.Rounded.Delete, "Delete model", { vm.delete(model) }, tint = RecordRed, enabled = vm.recording == Recording.Idle)
+                    else -> RoundIcon(Icons.Rounded.Download, "Download model", { vm.download(model) }, tint = VoiceCyan)
+                }
+            }
+            if (progress != null) GradientProgress(progress)
+            if (installed) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (language in model.languages) {
+                        Choice(language.title, inUse && vm.settings.lang == language.code, { vm.select(model, language.code) })
                     }
                 }
             }
