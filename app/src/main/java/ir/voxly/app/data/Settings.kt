@@ -40,7 +40,7 @@ data class Settings(
     val bubbleAlpha: Float = 1f,
     // Look
     val theme: String = "system", // "system", "light", "dark" or "black"
-    val accent: String = "violet",
+    val accent: String = "ocean",
     val fontSize: Float = 22f,
     val lineSpacing: Float = 1.8f,
     val motion: Boolean = true,

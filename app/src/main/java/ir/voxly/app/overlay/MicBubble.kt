@@ -47,7 +47,7 @@ class MicBubble(context: Context, private val onDrag: (dx: Int, dy: Int) -> Unit
             requestLayout()
             invalidate()
         }
-    var accent = "violet"
+    var accent = "ocean"
         set(value) {
             field = value
             invalidate()

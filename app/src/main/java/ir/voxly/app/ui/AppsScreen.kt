@@ -158,8 +158,13 @@ fun AppsScreen(vm: MainViewModel, padding: PaddingValues, openModels: () -> Unit
 private fun Step(number: Int, title: String, note: String?, done: Boolean, action: String, onClick: () -> Unit) {
     GlassCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(CircleShape).background(if (done) VoiceBrush else ButtonBrush), Alignment.Center) {
-                if (done) Icon(Icons.Rounded.Check, "Done", tint = Color.White) else Text("$number", color = Color.White)
+            Box(
+                Modifier.size(34.dp).clip(CircleShape)
+                    .background(if (done) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest),
+                Alignment.Center,
+            ) {
+                if (done) Icon(Icons.Rounded.Check, "Done", tint = MaterialTheme.colorScheme.primary)
+                else Text("$number", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)

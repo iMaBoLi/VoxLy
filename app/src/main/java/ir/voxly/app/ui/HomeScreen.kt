@@ -144,9 +144,9 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
         if (!keyboard) {
             val language = vm.model.languages.find { it.code == vm.settings.lang } ?: vm.model.languages.first()
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
-                Tile(Icons.Rounded.Translate, language.title, if (vm.ready) "Ready offline" else "Download", VoiceCyan, !busy) { open(Screen.Models) }
-                Tile(Icons.Rounded.History, "Recent", "${vm.history.size} saved", VoiceViolet, !busy) { open(Screen.History) }
-                Tile(Icons.Rounded.Apps, "Other apps", if (vm.settings.typingOn) "Typing on" else "Typing off", RecordRed, !busy) { open(Screen.Apps) }
+                Tile(Icons.Rounded.Translate, language.title, if (vm.ready) "Ready offline" else "Download", MaterialTheme.colorScheme.primary, !busy) { open(Screen.Models) }
+                Tile(Icons.Rounded.History, "Recent", "${vm.history.size} saved", MaterialTheme.colorScheme.secondary, !busy) { open(Screen.History) }
+                Tile(Icons.Rounded.Apps, "Other apps", if (vm.settings.typingOn) "Typing on" else "Typing off", MaterialTheme.colorScheme.onSurfaceVariant, !busy) { open(Screen.Apps) }
             }
         }
         val listening = vm.recording == Recording.Listening
@@ -212,7 +212,7 @@ private fun MessageBox(vm: MainViewModel) {
                 transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
                 label = "count",
             ) { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            RoundIcon(Icons.AutoMirrored.Rounded.Undo, "Undo last recording", vm::undo, enabled = vm.canUndo, size = 40.dp)
+            RoundIcon(Icons.AutoMirrored.Rounded.Undo, "Undo last recording", vm::undo, enabled = vm.canUndo, tint = MaterialTheme.colorScheme.primary, size = 40.dp)
         }
         TranscriptView(vm)
     }
@@ -318,11 +318,11 @@ private fun Dock(vm: MainViewModel, snackbar: SnackbarHostState, record: () -> U
     }
     GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), highlight = busy) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 14.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-            DockButton(Icons.Rounded.ContentCopy, "Copy", VoiceCyan, enabled) {
+            DockButton(Icons.Rounded.ContentCopy, "Copy", MaterialTheme.colorScheme.primary, enabled) {
                 clipboard.setText(AnnotatedString(vm.text))
                 vm.message = "Copied"
             }
-            DockButton(Icons.Rounded.Share, "Share", VoiceViolet, enabled) { share(context, vm.text) }
+            DockButton(Icons.Rounded.Share, "Share", MaterialTheme.colorScheme.secondary, enabled) { share(context, vm.text) }
             val finishing = vm.recording == Recording.Finishing
             VoiceOrb(vm.level, busy && !finishing, finishing, enabled = vm.ready && !finishing, onClick = record) {
                 AnimatedContent(busy, label = "mic") { stop ->
@@ -330,7 +330,7 @@ private fun Dock(vm: MainViewModel, snackbar: SnackbarHostState, record: () -> U
                     else Icon(Icons.Rounded.Mic, "Start recording", Modifier.size(42.dp), tint = Color.White)
                 }
             }
-            DockButton(Icons.Rounded.SaveAlt, "Save", VoiceViolet, enabled) { save.launch("voxly-${System.currentTimeMillis()}.txt") }
+            DockButton(Icons.Rounded.SaveAlt, "Save", MaterialTheme.colorScheme.primary, enabled) { save.launch("voxly-${System.currentTimeMillis()}.txt") }
             DockButton(Icons.Rounded.DeleteSweep, "Clear", RecordRed, enabled) {
                 val removed = vm.text
                 vm.text = ""

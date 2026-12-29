@@ -66,8 +66,11 @@ private fun ModelCard(vm: MainViewModel, model: Model, modifier: Modifier) {
     GlassCard(modifier.fillMaxWidth(), highlight = inUse) {
         Column(Modifier.animateContentSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(50.dp).clip(RoundedCornerShape(18.dp)).background(if (installed) VoiceBrush else ButtonBrush), Alignment.Center) {
-                    Text(model.languages.first().code.uppercase(), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Box(
+                    Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                    Alignment.Center,
+                ) {
+                    Text(model.languages.first().code.uppercase(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(model.languages.joinToString(", ") { it.title }, style = MaterialTheme.typography.titleMedium)

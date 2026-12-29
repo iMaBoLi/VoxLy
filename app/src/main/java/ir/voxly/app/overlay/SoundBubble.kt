@@ -26,7 +26,7 @@ class SoundBubble(context: Context) : View(context) {
             field = value
             requestLayout()
         }
-    var accent = "violet"
+    var accent = "ocean"
         set(value) {
             field = value
             invalidate()

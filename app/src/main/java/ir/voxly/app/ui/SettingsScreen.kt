@@ -160,7 +160,11 @@ fun Toggle(title: String, note: String?, on: Boolean, change: (Boolean) -> Unit)
             Text(title)
             if (note != null) Note(note)
         }
-        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = VoiceViolet, checkedThumbColor = Color.White))
+        Switch(
+            checked = on,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = Color.White),
+        )
     }
 }
 
@@ -188,7 +192,7 @@ private fun Range(title: String, shown: String, value: Float, range: ClosedFloat
         }
         Slider(
             value = value, onValueChange = change, valueRange = range,
-            colors = SliderDefaults.colors(thumbColor = VoiceViolet, activeTrackColor = VoiceViolet),
+            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
         )
     }
 }
