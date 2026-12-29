@@ -6,8 +6,8 @@ $ErrorActionPreference = 'Stop'
 # Where things are downloaded from. The mirrors help when Rust's or Google's servers do not connect.
 # Picking a mirror also takes the Android SDK, Gradle and the libraries from Tencent and Aliyun.
 $servers = [ordered]@{
-    tuna     = @('TUNA mirror (China)', 'https://mirrors.tuna.tsinghua.edu.cn/rustup', '/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe')
-    rsproxy  = @('RsProxy mirror (China)', 'https://rsproxy.cn', '/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe')
+    tuna     = @('TUNA mirror (China)', 'https://mirrors.tuna.tsinghua.edu.cn/rustup', '/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe', 'sparse+https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/')
+    rsproxy  = @('RsProxy mirror (China)', 'https://rsproxy.cn', '/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe', 'sparse+https://rsproxy.cn/index/')
     official = @('Official (rust-lang.org)', 'https://static.rust-lang.org', '/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe')
 }
 
@@ -68,7 +68,24 @@ if ($Worker) {
         Update-Path
     }
 
+    $env:CARGO_NET_RETRY = '10'
+
     try {
+        # Rust libraries (crates) come from the same mirror. Cargo reads this file when it builds native\.
+        $cargoConfig = Join-Path (Split-Path $PSScriptRoot -Parent) 'native\.cargo\config.toml'
+        $cargoArgs = @()
+        if ($Mirror -ne 'official') {
+            New-Item -ItemType Directory -Force (Split-Path $cargoConfig) | Out-Null
+            Set-Content $cargoConfig -Encoding ascii -Value @"
+[source.crates-io]
+replace-with = "voxly"
+[source.voxly]
+registry = "$($servers[$Mirror][3])"
+"@
+            $cargoArgs = @('--config', $cargoConfig)
+        }
+        else { Remove-Item $cargoConfig -ErrorAction SilentlyContinue }
+
         if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
             throw 'winget is missing. Install "App Installer" from the Microsoft Store, then run this again.'
         }
@@ -100,7 +117,7 @@ if ($Worker) {
         if (-not ($installed -match '^stable')) { Retry rustup toolchain install stable --profile minimal }
         $env:RUSTUP_TOOLCHAIN = 'stable'
         Retry rustup target add aarch64-linux-android
-        if (-not (Get-Command cargo-ndk -ErrorAction SilentlyContinue)) { Retry cargo install cargo-ndk }
+        if (-not (Get-Command cargo-ndk -ErrorAction SilentlyContinue)) { Retry cargo @cargoArgs install cargo-ndk }
 
         Step '2/4 Installing the Android SDK and NDK'
         $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
