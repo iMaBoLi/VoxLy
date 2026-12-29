@@ -33,6 +33,16 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 
 The button shows while the keyboard is open. Drag it anywhere. It never types into password fields.
 
+## Web test version
+
+The same engine and screens in a browser (`web/`). Audio is recognized in the browser; models come from Hugging Face.
+
+On Railway: New Project, Deploy from GitHub repo, pick this repository (the root `Dockerfile` is detected), then Settings, Networking, Generate Domain. The microphone needs https, which that domain has.
+
+Locally: `docker build -t voxly-web . && docker run -p 8080:8080 voxly-web`. Tests: `node --test web/logic.test.mjs`.
+
+It is a port of the Kotlin code, so Android-only bugs do not show here, and typing into other apps is tried in a built-in test chat.
+
 ## Build
 
 On the phone, in Termux (installs everything, saves `VoxLy.apk` to Downloads):
