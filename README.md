@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.2.1" src="https://img.shields.io/badge/version-0.2.1-7C6CFF">
+  <img alt="Version 0.2.2" src="https://img.shields.io/badge/version-0.2.2-7C6CFF">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-35D0E5">
   <img alt="Offline" src="https://img.shields.io/badge/works-offline-111A33">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-FF5A5F">
@@ -16,10 +16,18 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 </p>
 
 <p align="center">
-  <img src="docs/features.svg" alt="A new look in 0.2.1: live voice spectrum, animated dock, voice typing in other apps" width="100%">
+  <img src="docs/features.svg" alt="VoxLy: live voice spectrum, animated dock, voice typing in other apps" width="100%">
 </p>
 
-> **Status:** version 0.2.1. This release has not been built or tested yet.
+> **Status:** version 0.2.2. This release has not been built or tested yet.
+
+## New in 0.2.2
+
+- The name in the header is its own lettering
+- Grey placeholders such as "Message" are no longer typed into other apps
+- Voice typing in other apps has an on/off switch
+- Much fuller settings: accuracy, microphone, text cleanup, colour themes, and undo for the last recording
+- The application ID is now `com.imaboli.voxl`, so it installs beside an older VoxLy; the read-aloud button is gone
 
 ## New in 0.2.1
 
@@ -35,7 +43,6 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 | 🎙️ **Live text** | words appear while you speak |
 | 💬 **Type into other apps** | tap a message box in Telegram or any app and just speak |
 | 🗣️ **Voice commands** | say "new line", "new paragraph" or "question mark" (Persian too) |
-| 🔊 **Read aloud** | hear your text with the phone's voice |
 | 📌 **Pinned history** | keep important notes on top |
 | ⚡ **Quick start** | the model is preloaded and the microphone records while it loads |
 | 🌍 **Dozens of languages** | Persian by default |
