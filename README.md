@@ -41,7 +41,13 @@ On the phone, in Termux (installs everything, saves `VoxLy.apk` to Downloads):
 curl -fsSL https://raw.githubusercontent.com/iMaBoLi/VoxLy/main/scripts/termux-build.sh | bash
 ```
 
-On a computer:
+On Windows, in PowerShell (installs everything, updates the source, saves `VoxLy.apk` to the Desktop):
+
+```powershell
+irm https://raw.githubusercontent.com/iMaBoLi/VoxLy/main/scripts/windows-build.ps1 | iex
+```
+
+On other computers:
 
 Requires JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85 or newer.
 
