@@ -49,11 +49,7 @@ On the phone, in Termux (installs everything, saves `VoxLy.apk` to Downloads):
 curl -fsSL https://raw.githubusercontent.com/iMaBoLi/VoxLy/main/scripts/termux-build.sh | bash
 ```
 
-On Windows, in PowerShell (installs everything, updates the source, saves `VoxLy.apk` to the Desktop):
-
-```powershell
-irm https://raw.githubusercontent.com/iMaBoLi/VoxLy/main/scripts/windows-build.ps1 | iex
-```
+On Windows: clone the project and double-click `build-windows.cmd`. A window opens; press **Build APK** and `VoxLy.apk` is saved to the Desktop.
 
 On other computers:
 
