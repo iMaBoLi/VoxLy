@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-
 package ir.voxly.app.ui
 
 import androidx.compose.animation.core.LinearEasing
@@ -8,22 +6,23 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -51,19 +50,36 @@ fun VoxLogo(modifier: Modifier, active: Boolean = false) {
     }
 }
 
-/** "VoxLy" with light sweeping through the letters. */
+/**
+ * The name in lettering drawn for this app, not a font: thick rounded strokes with a cyan and red echo,
+ * and the tail of the y carries on as a sound wave under the whole word.
+ */
 @Composable
 fun Wordmark() {
     val motion = rememberInfiniteTransition(label = "word")
-    val x by motion.animateFloat(0f, 600f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "sweep")
-    val brush = Brush.linearGradient(
-        listOf(Color.White, Neon[0], Neon[1], Neon[2], Color.White),
-        start = Offset(x, 0f), end = Offset(x + 300f, 60f), tileMode = TileMode.Repeated,
-    )
-    Text(
-        "VoxLy",
-        style = MaterialTheme.typography.headlineSmall.copy(
-            brush = brush, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp,
-        ),
-    )
+    val phase by motion.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "wave")
+    Canvas(Modifier.size(width = 141.dp, height = 52.dp).semantics { contentDescription = "VoxLy" }) {
+        val u = size.height / 70f // drawn on a 190 x 70 grid
+        val letters = Path().apply {
+            moveTo(6 * u, 10 * u); lineTo(22 * u, 46 * u); lineTo(38 * u, 10 * u) // V
+            addOval(Rect(Offset(61 * u, 34 * u), 12 * u)) // o
+            moveTo(83 * u, 22 * u); cubicTo(95 * u, 27 * u, 97 * u, 41 * u, 109 * u, 46 * u) // x
+            moveTo(109 * u, 22 * u); cubicTo(97 * u, 27 * u, 95 * u, 41 * u, 83 * u, 46 * u)
+            moveTo(123 * u, 10 * u); lineTo(123 * u, 46 * u); lineTo(142 * u, 46 * u) // L
+            moveTo(154 * u, 22 * u); lineTo(167 * u, 45 * u) // y
+            moveTo(184 * u, 22 * u); lineTo(169 * u, 52 * u); quadraticTo(164 * u, 63 * u, 150 * u, 61 * u)
+        }
+        val tail = Path().apply {
+            moveTo(150 * u, 61 * u)
+            for (i in 1..72) {
+                val t = i / 72f
+                lineTo((150 - 144 * t) * u, (61 + 5 * sin(PI.toFloat() * t) * sin(t * 26f + phase)) * u)
+            }
+        }
+        val pen = Stroke(7 * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        translate(-2.6f * u, 1.8f * u) { drawPath(letters, Neon[0], style = pen) }
+        translate(2.6f * u, -1.8f * u) { drawPath(letters, Neon[2], style = pen) }
+        drawPath(letters, Color.White, style = pen)
+        drawPath(tail, Brush.horizontalGradient(Neon), style = Stroke(3 * u, cap = StrokeCap.Round))
+    }
 }
