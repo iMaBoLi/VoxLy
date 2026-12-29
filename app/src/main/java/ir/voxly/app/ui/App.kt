@@ -1,0 +1,66 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package ir.voxly.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import ir.voxly.app.MainViewModel
+
+enum class Screen(val title: String) { Home("VoxLy"), Models("مدل‌ها"), History("تاریخچه"), Settings("تنظیمات") }
+
+@Composable
+fun App(vm: MainViewModel) {
+    var screen by rememberSaveable { mutableStateOf(Screen.Home) }
+    val snackbar = remember { SnackbarHostState() }
+    BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
+    LaunchedEffect(vm.message) {
+        vm.message?.let {
+            snackbar.showSnackbar(it)
+            vm.message = null
+        }
+    }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(screen.title) },
+                navigationIcon = {
+                    if (screen != Screen.Home) {
+                        IconButton(onClick = { screen = Screen.Home }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "بازگشت") }
+                    }
+                },
+                actions = {
+                    if (screen == Screen.Home) {
+                        IconButton(onClick = { screen = Screen.History }) { Icon(Icons.Rounded.History, "تاریخچه") }
+                        IconButton(onClick = { screen = Screen.Settings }) { Icon(Icons.Rounded.Settings, "تنظیمات") }
+                    }
+                },
+            )
+        },
+    ) { padding: PaddingValues ->
+        when (screen) {
+            Screen.Home -> HomeScreen(vm, padding, snackbar, openModels = { screen = Screen.Models })
+            Screen.Models -> ModelsScreen(vm, padding)
+            Screen.History -> HistoryScreen(vm, padding, openHome = { screen = Screen.Home })
+            Screen.Settings -> SettingsScreen(vm, padding)
+        }
+    }
+}

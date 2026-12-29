@@ -7,6 +7,8 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class EngineConfig(
@@ -18,8 +20,12 @@ data class EngineConfig(
     val hotwords: List<String>,
 )
 
-/** Runs one recording at a time: the microphone on an IO thread, recognition on its own thread. */
-class Dictation {
+/**
+ * Runs one recording at a time: the microphone on an IO thread, recognition on its own thread.
+ * One per process, so the loaded model is reused and never freed under a running session.
+ */
+object Dictation {
+    private val lock = Mutex()
     private val engine = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private var models = 0L
     private var loaded: List<String> = emptyList()
@@ -42,7 +48,7 @@ class Dictation {
         onText: (Transcript) -> Unit,
     ): Transcript {
         recording = true
-        return withContext(engine) {
+        return lock.withLock { withContext(engine) {
             load(config)
             val session = NativeAsr.newSession(
                 models, config.lang, if (config.highAccuracy) 4 else 1, !config.highAccuracy,
@@ -73,11 +79,11 @@ class Dictation {
                 recording = false
                 NativeAsr.freeSession(session)
             }
-        }
+        } }
     }
 
     /** Frees the loaded model, e.g. before its files are deleted. */
-    suspend fun unload() = withContext(engine) { free() }
+    suspend fun unload() = lock.withLock { withContext(engine) { free() } }
 
     private fun load(config: EngineConfig) {
         val wanted = listOf(config.asrPath, config.vadPath, config.paraPath)

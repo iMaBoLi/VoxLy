@@ -4,12 +4,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import ir.voxly.app.ui.App
 import ir.voxly.app.ui.VoxTheme
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { VoxTheme { } }
+        setContent { VoxTheme(viewModel.settings.theme) { App(viewModel) } }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Android mutes the microphone in the background: stop and keep the text. A rotation is not leaving.
+        if (!isChangingConfigurations) viewModel.stop()
     }
 }
