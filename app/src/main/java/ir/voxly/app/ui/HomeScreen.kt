@@ -24,8 +24,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,19 +40,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.SaveAlt
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +57,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -78,12 +68,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -162,7 +149,7 @@ fun HomeScreen(vm: MainViewModel, padding: PaddingValues, snackbar: SnackbarHost
         }
         if (!keyboard) {
             VoiceWave(vm.level, busy, Modifier.fillMaxWidth().height(64.dp))
-            if (vm.ready) StatusCapsule(vm, seconds, Modifier.align(Alignment.CenterHorizontally))
+            if (vm.ready) StatusBanner(vm, seconds, Modifier.align(Alignment.CenterHorizontally))
             Dock(vm, snackbar, record)
         }
     }
@@ -267,97 +254,6 @@ private fun TranscriptView(vm: MainViewModel) {
                 style = style,
             )
         }
-    }
-}
-
-/** What the app is doing now, above the dock. */
-@Composable
-private fun StatusCapsule(vm: MainViewModel, seconds: Int, modifier: Modifier) {
-    val (label, color) = when (vm.recording) {
-        Recording.Idle -> (if (vm.text.isBlank()) "Tap to speak" else "${vm.text.length} characters, tap to add more") to VoiceCyan
-        Recording.Preparing -> "Loading model…" to VoiceViolet
-        // A voice that stays this weak is recognized badly: say so while it can still be fixed.
-        Recording.Listening -> (if (seconds >= 4 && vm.peak < 0.12f) "Very quiet, move closer" else "Listening") to RecordRed
-        Recording.Finishing -> "Finishing…" to VoiceViolet
-    }
-    val motion = rememberInfiniteTransition(label = "dot")
-    val pulse by motion.animateFloat(0.3f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse")
-    Row(
-        modifier.padding(vertical = 6.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, color.copy(alpha = 0.3f + 0.5f * pulse), CircleShape)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(10.dp).alpha(pulse).clip(CircleShape).background(color))
-        AnimatedContent(
-            label,
-            transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
-            label = "status",
-        ) { Text(it, style = MaterialTheme.typography.labelLarge) }
-        if (vm.recording == Recording.Listening) {
-            Text("%d:%02d".format(seconds / 60, seconds % 60), color = color, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-private fun Dock(vm: MainViewModel, snackbar: SnackbarHostState, record: () -> Unit) {
-    val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
-    val scope = rememberCoroutineScope()
-    val busy = vm.recording != Recording.Idle
-    val enabled = !busy && vm.text.isNotBlank()
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
-        if (uri != null) {
-            val saved = runCatching {
-                context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(vm.text.toByteArray()) }
-            }.isSuccess
-            vm.message = if (saved) "File saved" else "Couldn't save the file"
-        }
-    }
-    GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), highlight = busy) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 14.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-            DockButton(Icons.Rounded.ContentCopy, "Copy", VoiceCyan, enabled) {
-                clipboard.setText(AnnotatedString(vm.text))
-                vm.message = "Copied"
-            }
-            DockButton(Icons.Rounded.Share, "Share", VoiceViolet, enabled) { share(context, vm.text) }
-            val finishing = vm.recording == Recording.Finishing
-            VoiceOrb(vm.level, busy && !finishing, finishing, enabled = vm.ready && !finishing, onClick = record) {
-                AnimatedContent(busy, label = "mic") { stop ->
-                    if (stop) Icon(Icons.Rounded.Stop, "Stop recording", Modifier.size(42.dp), tint = Color.White)
-                    else Icon(Icons.Rounded.Mic, "Start recording", Modifier.size(42.dp), tint = Color.White)
-                }
-            }
-            DockButton(Icons.Rounded.SaveAlt, "Save", VoiceViolet, enabled) { save.launch("voxly-${System.currentTimeMillis()}.txt") }
-            DockButton(Icons.Rounded.DeleteSweep, "Clear", RecordRed, enabled) {
-                val removed = vm.text
-                vm.text = ""
-                scope.launch {
-                    if (snackbar.showSnackbar("Text cleared", actionLabel = "Undo") == SnackbarResult.ActionPerformed) {
-                        vm.text = vm.joined(removed, vm.text).trimEnd()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowScope.DockButton(icon: ImageVector, label: String, tint: Color, enabled: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.weight(1f).alpha(if (enabled) 1f else 0.38f).pressable(enabled, Role.Button, onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier.size(46.dp).clip(RoundedCornerShape(17.dp)).background(tint.copy(alpha = 0.2f))
-                .border(1.dp, tint.copy(alpha = 0.5f), RoundedCornerShape(17.dp)),
-            Alignment.Center,
-        ) {
-            Icon(icon, null, Modifier.size(23.dp), tint = MaterialTheme.colorScheme.onSurface)
-        }
-        Text(label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 
