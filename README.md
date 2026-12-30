@@ -3,96 +3,108 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-7C6CFF">
+  <a href="https://github.com/iMaBoLi/VoxLy/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iMaBoLi/VoxLy?color=7C6CFF"></a>
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-35D0E5">
   <img alt="Offline" src="https://img.shields.io/badge/works-offline-111A33">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-FF5A5F">
 </p>
 
-Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). Download a model once; after that your voice never leaves the phone.
+<p align="center">
+  <b>Offline speech-to-text for Android. Speak, and it types.</b><br>
+  <a href="https://github.com/iMaBoLi/VoxLy/releases/latest">دانلود آخرین نسخه</a> · <a href="CHANGELOG.md">تغییرات</a>
+</p>
+
+<div dir="rtl">
+
+## VoxLy چیست؟
+
+اپ تبدیل گفتار به متن برای اندروید، با موتور [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). مدل زبان را یک بار دانلود می‌کنید و بعد همه چیز روی خود گوشی انجام می‌شود. صدای شما هیچ‌وقت از گوشی خارج نمی‌شود.
+
+</div>
 
 <p align="center">
   <img src="docs/demo.svg" alt="Tap a message box, speak, and the words are typed live" width="100%">
 </p>
 
+<div dir="rtl">
+
+## امکانات
+
+| قابلیت | توضیح |
+|---|---|
+| 🎙️ متن زنده | کلمات همزمان با صحبت نوشته می‌شوند |
+| 💬 تایپ در اپ‌های دیگر | تلگرام، اینستاگرام و هر باکس متنی |
+| ✈️ ارسال با صدا | با گفتن «ارسال شود» پیام فرستاده می‌شود |
+| 🔊 صدای گوشی | صدای بلندگو را بنویسد یا فیلتر کند |
+| 🗣️ فرمان صوتی | «خط جدید»، «پاراگراف جدید»، «علامت سوال» (انگلیسی هم) |
+| 📝 یادداشت‌ها | ویرایش، جستجو، سنجاق، کپی، اشتراک و ذخیره |
+| 🌍 زبان‌ها | ده‌ها زبان، پیش‌فرض فارسی |
+| 🎨 ظاهر | تم روشن، تیره و مشکی، رنگ‌بندی و اندازه متن |
+
+</div>
+
 <p align="center">
   <img src="docs/features.svg" alt="VoxLy: live voice spectrum, animated dock, voice typing in other apps" width="100%">
 </p>
 
-> **Status:** version 0.3.0. This release has not been built or tested yet.
+<div dir="rtl">
 
-## New in 0.3.0
+## نصب
 
-- **Send by voice:** in other apps, end your message with "ارسال شود" and pause; VoxLy taps the send button. The phrase and the wait are yours to change.
-- A new dock: a liquid microphone with four animated buttons around it, and a lit status banner
-- Redesigned settings: folding animated cards, new switches, chips and sliders, and shortcuts for battery, accessibility and permissions
-- The floating microphone remembers its place and can rest on the edge of the screen
-- The faint square behind tapped buttons is gone
+1. فایل APK را از [صفحه ریلیزها](https://github.com/iMaBoLi/VoxLy/releases/latest) دانلود و نصب کنید (اندروید 8 به بالا، گوشی 64 بیتی).
+2. اپ را باز کنید و مدل زبان را دانلود کنید (حدود 30 تا 40 مگابایت). اینترنت فقط برای همین لازم است.
+3. اجازه میکروفون را بدهید و صحبت کنید.
 
-## New in 0.2.3
+## تایپ در اپ‌های دیگر
 
-- A floating switch for the phone's own sound: on, speaker audio is written too; off, it is filtered out. No extra permission.
-- Animated floating microphone and message stage, new header with a typing switch.
-- The practice box in "Other apps" is now recognised as a message box.
+1. صفحه **Other apps** را باز کنید و مراحل را تا تیک خوردن همه انجام دهید.
+2. اگر در اندروید 13 به بالا گزینه خاکستری بود: **App info ← ⋮ ← Allow restricted settings**
+3. در هر اپی روی باکس متن بزنید و صحبت کنید.
 
-## New in 0.2.2
+- تا وقتی کیبورد باز است گوش می‌دهد. با لمس میکروفون شناور مکث می‌کند و می‌توانید آن را جابه‌جا کنید.
+- اگر میکروفون شناور ظاهر نشد، **Always show the microphone** را روشن کنید.
+- در فیلدهای رمز چیزی تایپ نمی‌کند.
+- بعد از آپدیت، سرویس دسترس‌پذیری VoxLy را یک بار خاموش و روشن کنید.
 
-- The name in the header is its own lettering
-- Grey placeholders such as "Message" are no longer typed into other apps
-- Voice typing in other apps has an on/off switch
-- Much fuller settings: accuracy, microphone, text cleanup, colour themes, and undo for the last recording
-- The application ID is now `com.imaboli.voxly`, so it installs beside an older VoxLy; the read-aloud button is gone
+### ارسال با صدا
 
-## New in 0.2.1
+پیام را بگویید، آخرش «**ارسال شود**» را اضافه کنید و کمی ساکت بمانید. از **Settings ← Send by voice** می‌توانید آن را خاموش کنید، عبارت را عوض کنید یا مدت مکث (0.5 تا 3 ثانیه) را تنظیم کنید. دکمه ارسال از روی برچسبش پیدا می‌شود، پس ممکن است در بعضی اپ‌ها کار نکند. خط **Last event** در صفحه Other apps نتیجه را نشان می‌دهد.
 
-- A new icon, header and look across every screen
-- A live voice spectrum, animated message box, microphone button and status
-- A new language screen, and recent texts in their own tile
-- **Other apps** screen: setup steps that tick themselves, a practice box and the last thing that happened
+## تنظیمات
 
-## Features
-
-| | |
+| بخش | چه چیزی تنظیم می‌شود |
 |---|---|
-| 🎙️ **Live text** | words appear while you speak |
-| 💬 **Type into other apps** | tap a message box in Telegram or any app and just speak |
-| ✈️ **Send by voice** | say your send phrase and the message goes, hands free |
-| 🗣️ **Voice commands** | say "new line", "new paragraph" or "question mark" (Persian too) |
-| 📌 **Pinned history** | keep important notes on top |
-| ⚡ **Quick start** | the model is preloaded and the microphone records while it loads |
-| 🌍 **Dozens of languages** | Persian by default |
-| 🌊 **Voice UI** | aurora background, animated words and a spectrum that follows your voice |
-| 📝 **Notes** | paragraphs, keywords, editing, searchable history, copy, share, save |
-| ⚙️ **Your way** | high-accuracy mode, microphone and text cleanup, text size, colour themes, light and dark |
+| Send by voice | عبارت ارسال و مدت مکث |
+| Keep it working | میان‌بر باتری، دسترس‌پذیری و مجوزها |
+| Recognition | دقت، هسته‌های پردازنده، کلمات خاص |
+| Microphone | منبع صدا، تقویت، حذف نویز، توقف خودکار |
+| Text | فرمان‌ها، علائم، حروف و اعداد فارسی، جایگزینی‌ها |
+| Recording | صدای گوشی، لرزش، کپی خودکار، ذخیره |
+| Other apps | روشن و خاموش، اندازه و شفافیت میکروفون شناور |
+| Look | تم، رنگ، اندازه و فاصله خطوط |
+| Data | حذف متن‌های اخیر و بازنشانی تنظیمات |
 
-## Type into other apps
+## حریم خصوصی
 
-1. In VoxLy, download a model.
-2. Open **Other apps** on the home screen and follow the steps until they are all ticked.
-3. On Android 13+, if it is greyed out: **App info → ⋮ → Allow restricted settings**.
-4. Open a chat, tap the text field and speak. No button needed.
+تشخیص گفتار کاملاً آفلاین است. مجوزهای اپ: میکروفون و اینترنت (فقط دانلود مدل). سرویس دسترس‌پذیری فقط برای تایپ و ارسال در اپ‌های دیگر است.
 
-Listening runs while the keyboard is open. Tap the floating microphone to pause it, drag it anywhere, or turn off **Listen automatically** on the Other apps screen. If the floating microphone never appears, turn on **Always show the microphone** there. It never types into password fields.
+## ساخت از سورس
 
-### Send by voice
+در Termux روی گوشی (خروجی در Downloads):
 
-Say your message, finish with **ارسال شود**, then stay quiet for a moment. VoxLy removes the phrase and taps the app's send button. In **Settings → Send by voice** you can turn it off, change the phrase, or set the wait (0.5 to 3 seconds).
-
-VoxLy finds the send button by its label, so some apps may not work. The **Last event** line on the Other apps screen says what happened. After updating from an older version, turn the VoxLy accessibility service off and on once.
-
-## Build
-
-On the phone, in Termux (installs everything, saves `VoxLy.apk` to Downloads):
+</div>
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/iMaBoLi/VoxLy/main/scripts/termux-build.sh | bash
 ```
 
-On Windows: clone the project and double-click `build-windows.cmd`. A window opens; press **Build APK** and `VoxLy.apk` is saved to the Desktop.
+<div dir="rtl">
 
-On other computers:
+در ویندوز: روی `build-windows.cmd` دوبار کلیک کنید و **Build APK** را بزنید (خروجی روی Desktop).
 
-Requires JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85 or newer.
+در سیستم‌های دیگر (JDK 17، Android SDK 35، NDK 27.2.12479018، Rust 1.85 به بالا):
+
+</div>
 
 ```sh
 rustup target add aarch64-linux-android
@@ -100,8 +112,12 @@ cargo install cargo-ndk
 ./gradlew assembleRelease
 ```
 
-Output: `app/build/outputs/apk/release/app-release.apk` (64-bit).
+<div dir="rtl">
 
-## License
+خروجی: `app/build/outputs/apk/release/app-release.apk`
 
-GPL-3.0 (see `LICENSE`). [tinyasr](https://github.com/dkaraush/tinyasr) is included in `native/tinyasr/` under the same license. Vazirmatn font: [SIL OFL](docs/OFL-Vazirmatn.txt).
+## مجوز
+
+GPL-3.0 (فایل [LICENSE](LICENSE)). کتابخانه [tinyasr](https://github.com/dkaraush/tinyasr) با همین مجوز در `native/tinyasr/` است. فونت Vazirmatn با [SIL OFL](docs/OFL-Vazirmatn.txt).
+
+</div>
