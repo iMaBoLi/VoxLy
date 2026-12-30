@@ -1,37 +1,33 @@
-<div dir="rtl">
-
-# تغییرات VoxLy
+# VoxLy changelog
 
 ## 0.3.0
 
-### تازه‌ها
-- **ارسال با صدا:** در اپ‌های دیگر آخر پیام بگویید «ارسال شود» و کمی مکث کنید تا دکمه ارسال زده شود. عبارت و مدت مکث قابل تنظیم است.
-- داک جدید با میکروفون مایع، چهار دکمه متحرک و نوار وضعیت نورانی.
-- تنظیمات بازطراحی شد: کارت‌های تاشو و متحرک، سوییچ، چیپ و اسلایدر جدید و میان‌بر تنظیمات باتری، دسترس‌پذیری و مجوزها.
-- میکروفون شناور جایش را به خاطر می‌سپارد و می‌تواند به لبه صفحه بچسبد.
+### New
+- **Send by voice:** in other apps, end your message with "ارسال شود" and pause; VoxLy taps the send button. The phrase and the wait are yours to change.
+- A new dock with a liquid microphone, four animated buttons and a lit status banner.
+- Redesigned settings: folding animated cards, new switches, chips and sliders, and shortcuts for battery, accessibility and permissions.
+- The floating microphone remembers its place and can rest on the edge of the screen.
 
-### رفع اشکال
-- مربع کم‌رنگ پشت دکمه‌ها هنگام لمس حذف شد.
+### Fixed
+- The faint square behind tapped buttons is gone.
 
 ## 0.2.3
 
-- کلید شناور برای صدای خود گوشی: روشن باشد صدای بلندگو هم نوشته می‌شود و خاموش باشد فیلتر می‌شود. اجازه اضافه لازم ندارد.
-- میکروفون شناور و کادر متن متحرک، و سربرگ جدید با کلید تایپ.
-- رفع: کادر تمرین در صفحه «Other apps» به‌عنوان باکس پیام شناخته می‌شود.
+- A floating switch for the phone's own sound: on, speaker audio is written too; off, it is filtered out. No extra permission.
+- Animated floating microphone and message stage, new header with a typing switch.
+- Fixed: the practice box in "Other apps" is now recognised as a message box.
 
 ## 0.2.2
 
-- نام اپ در سربرگ با طراحی اختصاصی.
-- کلید روشن و خاموش برای تایپ صوتی در اپ‌های دیگر.
-- تنظیمات کامل‌تر: دقت، میکروفون، پاک‌سازی متن، رنگ‌ها و برگرداندن آخرین ضبط.
-- رفع: متن کم‌رنگ راهنما (مثل Message) دیگر در اپ‌های دیگر تایپ نمی‌شود.
-- شناسه اپ `com.imaboli.voxly` شد و دکمه خواندن متن حذف شد.
+- The name in the header is its own lettering.
+- An on/off switch for voice typing in other apps.
+- Fuller settings: accuracy, microphone, text cleanup, colour themes, and undo for the last recording.
+- Fixed: grey placeholders such as "Message" are no longer typed into other apps.
+- The application ID is now `com.imaboli.voxly`; the read-aloud button is gone.
 
 ## 0.2.1
 
-- آیکون، سربرگ و ظاهر جدید.
-- طیف زنده صدا و کادر متن، دکمه میکروفون و وضعیت متحرک.
-- صفحه جدید زبان‌ها و متن‌های اخیر.
-- صفحه «Other apps» با مراحل راه‌اندازی، کادر تمرین و آخرین رویداد.
-
-</div>
+- A new icon, header and look.
+- A live voice spectrum, animated message box, microphone button and status.
+- A new language screen and recent texts.
+- The "Other apps" screen with setup steps, a practice box and the last event.
