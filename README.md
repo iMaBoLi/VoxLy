@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.2.3" src="https://img.shields.io/badge/version-0.2.3-7C6CFF">
+  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-7C6CFF">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-35D0E5">
   <img alt="Offline" src="https://img.shields.io/badge/works-offline-111A33">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-FF5A5F">
@@ -19,7 +19,15 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
   <img src="docs/features.svg" alt="VoxLy: live voice spectrum, animated dock, voice typing in other apps" width="100%">
 </p>
 
-> **Status:** version 0.2.3. This release has not been built or tested yet.
+> **Status:** version 0.3.0. This release has not been built or tested yet.
+
+## New in 0.3.0
+
+- **Send by voice:** in other apps, end your message with "ارسال شود" and pause; VoxLy taps the send button. The phrase and the wait are yours to change.
+- A new dock: a liquid microphone with four animated buttons around it, and a lit status banner
+- Redesigned settings: folding animated cards, new switches, chips and sliders, and shortcuts for battery, accessibility and permissions
+- The floating microphone remembers its place and can rest on the edge of the screen
+- The faint square behind tapped buttons is gone
 
 ## New in 0.2.3
 
@@ -48,13 +56,14 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 |---|---|
 | 🎙️ **Live text** | words appear while you speak |
 | 💬 **Type into other apps** | tap a message box in Telegram or any app and just speak |
+| ✈️ **Send by voice** | say your send phrase and the message goes, hands free |
 | 🗣️ **Voice commands** | say "new line", "new paragraph" or "question mark" (Persian too) |
 | 📌 **Pinned history** | keep important notes on top |
 | ⚡ **Quick start** | the model is preloaded and the microphone records while it loads |
 | 🌍 **Dozens of languages** | Persian by default |
 | 🌊 **Voice UI** | aurora background, animated words and a spectrum that follows your voice |
 | 📝 **Notes** | paragraphs, keywords, editing, searchable history, copy, share, save |
-| ⚙️ **Your way** | high-accuracy mode, text size, light and dark themes |
+| ⚙️ **Your way** | high-accuracy mode, microphone and text cleanup, text size, colour themes, light and dark |
 
 ## Type into other apps
 
@@ -64,6 +73,12 @@ Offline speech-to-text for Android, powered by [TinyASR](https://huggingface.co/
 4. Open a chat, tap the text field and speak. No button needed.
 
 Listening runs while the keyboard is open. Tap the floating microphone to pause it, drag it anywhere, or turn off **Listen automatically** on the Other apps screen. If the floating microphone never appears, turn on **Always show the microphone** there. It never types into password fields.
+
+### Send by voice
+
+Say your message, finish with **ارسال شود**, then stay quiet for a moment. VoxLy removes the phrase and taps the app's send button. In **Settings → Send by voice** you can turn it off, change the phrase, or set the wait (0.5 to 3 seconds).
+
+VoxLy finds the send button by its label, so some apps may not work. The **Last event** line on the Other apps screen says what happened. After updating from an older version, turn the VoxLy accessibility service off and on once.
 
 ## Build
 
