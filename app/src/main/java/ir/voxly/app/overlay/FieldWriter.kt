@@ -15,6 +15,7 @@ class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Bool
     private var last: String
     private var previous: String
     private var placeholder: String? = null
+    private var wrote = false
 
     /** What the box reported when dictation began, for the "Other apps" screen. */
     val report: String
@@ -38,12 +39,13 @@ class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Bool
 
     /** [Write.Changed]: the user edited or sent the message, so writing again would undo that. */
     fun write(said: String): Write {
-        if (said.isEmpty()) return Write.Done
+        // Empty only matters once something was written: it takes a half-heard send phrase back out.
+        if (said.isEmpty() && !wrote) return Write.Done
         if (!field.refresh()) return Write.Changed
         // ponytail: an app that reformats text as it arrives also reads as Changed and stops the dictation
         val current = read()
         if (current != last && current != previous) return Write.Changed
-        val typed = if (spaceAfter && !said.endsWith('\n')) "$said " else said
+        val typed = if (spaceAfter && said.isNotEmpty() && !said.endsWith('\n')) "$said " else said
         val next = before + typed + after
         if (next == last) return Write.Done
         val text = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, next) }
@@ -52,6 +54,7 @@ class FieldWriter(val field: AccessibilityNodeInfo, private val spaceAfter: Bool
         select(cursor, cursor)
         previous = last
         last = next
+        wrote = true
         return Write.Done
     }
 

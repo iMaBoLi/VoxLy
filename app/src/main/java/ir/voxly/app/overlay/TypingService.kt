@@ -2,6 +2,7 @@ package ir.voxly.app.overlay
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.SharedPreferences
@@ -12,6 +13,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -25,6 +27,7 @@ import ir.voxly.app.asr.PhoneSound
 import ir.voxly.app.asr.Transcript
 import ir.voxly.app.asr.engineConfig
 import ir.voxly.app.asr.polish
+import ir.voxly.app.asr.stripSendPhrase
 import ir.voxly.app.data.SettingsStore
 import ir.voxly.app.models.Catalog
 import ir.voxly.app.models.ModelStore
@@ -33,6 +36,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -78,8 +82,8 @@ class TypingService : AccessibilityService() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
-            x = resources.displayMetrics.widthPixels
-            y = resources.displayMetrics.heightPixels / 3
+            x = spot.getInt("x", resources.displayMetrics.widthPixels)
+            y = spot.getInt("y", resources.displayMetrics.heightPixels / 3)
         }
         val view = MicBubble(this) { dx, dy ->
             val v = panel ?: return@MicBubble
@@ -87,6 +91,7 @@ class TypingService : AccessibilityService() {
             place.y = (place.y + dy).coerceAtLeast(0)
             windowManager.updateViewLayout(v, place)
         }
+        view.onDrop = { drop(place) }
         view.setOnClickListener {
             if (SettingsStore(this).load().vibrate) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             if (job?.isActive == true) {
@@ -108,6 +113,26 @@ class TypingService : AccessibilityService() {
         panel = box
         windowManager.addView(box, place)
         preload()
+    }
+
+    private val spot get() = getSharedPreferences("bubble", MODE_PRIVATE)
+
+    /** Glides to the nearer side of the screen if wanted, and remembers the place. */
+    private fun drop(place: WindowManager.LayoutParams) {
+        val box = panel ?: return
+        val right = resources.displayMetrics.widthPixels - box.width
+        val from = place.x.coerceIn(0, maxOf(right, 0))
+        val to = if (!SettingsStore(this).load().snapToEdge) from else if (from < right / 2) 0 else right
+        spot.edit().putInt("x", to).putInt("y", place.y).apply()
+        ValueAnimator.ofInt(from, to).apply {
+            duration = 350
+            interpolator = OvershootInterpolator()
+            addUpdateListener {
+                if (panel !== box) return@addUpdateListener
+                place.x = it.animatedValue as Int
+                windowManager.updateViewLayout(box, place)
+            }
+        }.start()
     }
 
     private fun preload() {
@@ -231,10 +256,25 @@ class TypingService : AccessibilityService() {
         job = scope.launch {
             val heard = MutableStateFlow(Transcript())
             var result = Write.Done
+            var sending: Job? = null // waits for the quiet after the send phrase
+            var sent = false
             fun type(transcript: Transcript) {
-                if (result != Write.Done) return
-                result = writer.write(polish(transcript.fullText.trim(), settings))
-                if (result != Write.Done) end()
+                if (result != Write.Done || sent) return
+                val said = polish(transcript.fullText.trim(), settings)
+                val message = if (settings.voiceSend) stripSendPhrase(said, settings.sendPhrase) else null
+                sending?.cancel() // more words came: the phrase was part of the sentence
+                sending = null
+                result = writer.write(message ?: said)
+                if (result != Write.Done) return end()
+                if (message != null) {
+                    sending = scope.launch {
+                        delay((settings.sendDelay * 1000).toLong())
+                        if (writer.changed()) return@launch // edited or sent by hand meanwhile
+                        sent = true
+                        send(field, settings.vibrate)
+                        end()
+                    }
+                }
             }
             try {
                 val typing = launch { heard.collect(::type) }
@@ -255,7 +295,13 @@ class TypingService : AccessibilityService() {
                     typing.cancel()
                 }
                 type(last)
-                when (result) {
+                // Stopped while still waiting: the phrase was said, so it is sent without the rest of the wait.
+                if (!sent && result == Write.Done && sending?.isActive == true) {
+                    sending?.cancel()
+                    sent = true
+                    send(field, settings.vibrate)
+                }
+                if (!sent) when (result) {
                     Write.Done -> status = when {
                         last.fullText.isNotBlank() -> "Typed into ${field.packageName} (${writer.report})"
                         peak < 0.01f -> "Android gave the microphone only silence"
@@ -289,6 +335,19 @@ class TypingService : AccessibilityService() {
                 view.postDelayed({ if (bubble != null) sync() }, 300) // after the job has completed
             }
         }
+    }
+
+    /** The app's send button, or else the keyboard's own send action. */
+    private suspend fun send(field: AccessibilityNodeInfo, vibrate: Boolean) {
+        delay(300) // some apps only swap the microphone for a send button once there is text
+        val root = rootInActiveWindow
+        var done = root != null && tapSend(root, field)
+        if (!done && Build.VERSION.SDK_INT >= 30) {
+            done = field.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+        }
+        status = if (done) "Sent in ${field.packageName}" else "No send button found in ${field.packageName}"
+        if (done && vibrate) bubble?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (!done) say("Couldn't find the send button")
     }
 
     private fun say(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()

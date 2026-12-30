@@ -53,6 +53,9 @@ class MicBubble(context: Context, private val onDrag: (dx: Int, dy: Int) -> Unit
             invalidate()
         }
 
+    /** The finger let go after moving the button. */
+    var onDrop: () -> Unit = {}
+
     private val dp = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
@@ -274,7 +277,7 @@ class MicBubble(context: Context, private val onDrag: (dx: Int, dy: Int) -> Unit
             MotionEvent.ACTION_UP -> {
                 touching = false
                 invalidate()
-                if (!dragging) performClick()
+                if (dragging) onDrop() else performClick()
             }
             MotionEvent.ACTION_CANCEL -> {
                 touching = false

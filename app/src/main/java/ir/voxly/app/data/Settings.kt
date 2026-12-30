@@ -38,6 +38,10 @@ data class Settings(
     val spaceAfter: Boolean = false,
     val bubbleScale: Float = 1f,
     val bubbleAlpha: Float = 1f,
+    val voiceSend: Boolean = true,
+    val sendPhrase: String = "ارسال شود", // rare in everyday chat, so it is not said by accident
+    val sendDelay: Float = 1f, // seconds of quiet after the phrase before sending
+    val snapToEdge: Boolean = true,
     // Look
     val theme: String = "system", // "system", "light", "dark" or "black"
     val accent: String = "violet",
@@ -84,6 +88,10 @@ class SettingsStore(context: Context) {
             spaceAfter = flag("spaceAfter", d.spaceAfter),
             bubbleScale = number("bubbleScale", d.bubbleScale),
             bubbleAlpha = number("bubbleAlpha", d.bubbleAlpha),
+            voiceSend = flag("voiceSend", d.voiceSend),
+            sendPhrase = text("sendPhrase", d.sendPhrase),
+            sendDelay = number("sendDelay", d.sendDelay),
+            snapToEdge = flag("snapToEdge", d.snapToEdge),
             theme = text("theme", d.theme),
             accent = text("accent", d.accent),
             fontSize = number("fontSize", d.fontSize),
@@ -115,5 +123,7 @@ class SettingsStore(context: Context) {
         .putFloat("bubbleAlpha", s.bubbleAlpha).putString("theme", s.theme)
         .putString("accent", s.accent).putFloat("fontSize", s.fontSize)
         .putFloat("lineSpacing", s.lineSpacing).putBoolean("motion", s.motion)
+        .putBoolean("voiceSend", s.voiceSend).putString("sendPhrase", s.sendPhrase)
+        .putFloat("sendDelay", s.sendDelay).putBoolean("snapToEdge", s.snapToEdge)
         .apply()
 }

@@ -41,3 +41,21 @@ fun polish(text: String, s: Settings): String {
 }
 
 private fun digit(c: Char) = listOf(LATIN, PERSIAN, ARABIC).map { it.indexOf(c) }.find { it >= 0 }
+
+private fun plain(c: Char) = when (c) {
+    'ي' -> 'ی'
+    'ك' -> 'ک'
+    '\u200c' -> ' '
+    else -> c.lowercaseChar()
+}
+
+/** [text] without a closing [phrase] (punctuation after it ignored), or null when it does not end with it. */
+fun stripSendPhrase(text: String, phrase: String): String? {
+    val wanted = phrase.trim().map(::plain).joinToString("")
+    if (wanted.isEmpty()) return null
+    val said = text.trimEnd { !it.isLetterOrDigit() }
+    if (!said.map(::plain).joinToString("").endsWith(wanted)) return null
+    val rest = said.dropLast(wanted.length)
+    if (rest.isNotEmpty() && rest.last().isLetterOrDigit()) return null // only whole words
+    return rest.trimEnd { it.isWhitespace() || it in ",،؛;:-" }
+}
