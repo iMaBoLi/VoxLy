@@ -1,13 +1,15 @@
-@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package ir.voxly.app.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,5 +96,8 @@ fun VoxTheme(theme: String = "system", accent: String = "violet", content: @Comp
             surfaceContainerHigh = Color(0xFF15151C), surfaceContainerHighest = Color(0xFF22222C),
         )
     }
-    MaterialTheme(colorScheme = colors, typography = AppType, content = content)
+    MaterialTheme(colorScheme = colors, typography = AppType) {
+        // No ripple: it was drawn as a faint square around round buttons. Buttons answer with their own motion.
+        CompositionLocalProvider(LocalRippleConfiguration provides null, content = content)
+    }
 }
