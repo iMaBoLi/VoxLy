@@ -73,8 +73,8 @@ Differences from Android:
 
 - There is no phone-sound writing, noise suppression or vibration.
 - **Share** opens a new e-mail.
-- Automatic listening works only in programs that tell Windows where the text cursor is.
-- Password boxes are recognised only in classic Windows dialogs, so do not dictate into one in a browser.
+- Text boxes are found in classic programs, browsers, Store apps and the terminal. Where an app tells Windows nothing about its box, click the floating microphone to dictate into it.
+- Windows does not let a normal program type into one running as administrator; the words are copied so you can paste them.
 
 ## Typing into other apps on Android
 

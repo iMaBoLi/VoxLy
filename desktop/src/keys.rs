@@ -1,7 +1,9 @@
 //! Looking at the app in front and typing into it.
 
-use windows::Win32::Foundation::{HWND, POINT};
-use windows::Win32::System::Threading::GetCurrentProcessId;
+use crate::uia;
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, POINT};
+use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+use windows::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcessId, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -45,7 +47,42 @@ pub fn focus() -> Option<Focus> {
                     && GetWindowLongW(info.hwndFocus, GWL_STYLE) & ES_PASSWORD != 0;
             }
         }
-        Some(Focus { window: window.0 as isize, caret, password, own: own(process) })
+        let own = own(process);
+        if !own {
+            let field = uia::field(window.0 as isize);
+            caret |= field.editable;
+            password |= field.password;
+        }
+        Some(Focus { window: window.0 as isize, caret, password, own })
+    }
+}
+
+/// Whether a process runs as administrator; None when Windows will not say.
+fn elevated(process: HANDLE) -> Option<bool> {
+    // Safety: the token is closed here; the struct is sized as the call is told.
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
+        let mut info = TOKEN_ELEVATION::default();
+        let mut size = 0;
+        let got = GetTokenInformation(token, TokenElevation, Some((&mut info as *mut TOKEN_ELEVATION).cast()), std::mem::size_of::<TOKEN_ELEVATION>() as u32, &mut size);
+        let _ = CloseHandle(token);
+        got.ok().map(|()| info.TokenIsElevated != 0)
+    }
+}
+
+/// An administrator window silently drops keys from a normal program.
+pub fn blocked(window: isize) -> bool {
+    // Safety: the handle is closed here.
+    unsafe {
+        if elevated(GetCurrentProcess()) != Some(false) {
+            return false;
+        }
+        let (_, id) = process_of(HWND(window as *mut _));
+        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id) else { return true };
+        let theirs = elevated(process);
+        let _ = CloseHandle(process);
+        theirs != Some(false)
     }
 }
 

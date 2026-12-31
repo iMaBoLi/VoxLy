@@ -35,6 +35,9 @@ impl Writer {
         if self.changed() {
             return Write::Changed;
         }
+        if self.typed.is_empty() && !said.is_empty() && keys::blocked(self.window) {
+            return Write::Unsupported;
+        }
         // A held Ctrl or Alt would turn the keys into shortcuts; the next update catches up.
         if keys::down(VK_CONTROL) || keys::down(VK_MENU) {
             return Write::Done;

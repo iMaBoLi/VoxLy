@@ -17,6 +17,7 @@ mod text;
 mod tray;
 mod typing;
 mod ui;
+mod uia;
 mod win;
 
 use app::{App, Post};
