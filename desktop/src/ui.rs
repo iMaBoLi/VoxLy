@@ -22,7 +22,6 @@ pub mod icon {
     pub const LANGUAGE: char = '\u{E774}';
     pub const DOWNLOAD: char = '\u{E896}';
     pub const CANCEL: char = '\u{E711}';
-    pub const CHECK: char = '\u{E73E}';
     pub const DOWN: char = '\u{E70D}';
     pub const UP: char = '\u{E70E}';
     pub const SEND: char = '\u{E724}';
