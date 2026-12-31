@@ -6,6 +6,7 @@ mod catalog;
 mod edits;
 mod engine;
 mod gfx;
+mod prefs;
 mod screens;
 mod settings;
 mod store;

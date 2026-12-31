@@ -3,7 +3,7 @@
 use crate::app::{Action, App, Screen, Slide};
 use crate::edits::{Field, Placed};
 use crate::gfx::{rtl, style, Painter, Rect, Style, Theme, INK, RED, WHITE};
-use crate::{screens, text, win};
+use crate::{prefs, screens, text, win};
 use std::rc::Rc;
 use windows::Win32::Graphics::DirectWrite::*;
 
@@ -194,6 +194,7 @@ fn scrolled(app: &mut App, f: &mut Frame, body: Rect, screen: Screen) {
     let end = match screen {
         Screen::Models => screens::models(app, f, x, y, w),
         Screen::History => screens::history(app, f, x, y, w),
+        Screen::Settings => prefs::draw(app, f, x, y, w),
         _ => y,
     };
     f.p.unclip();
