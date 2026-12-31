@@ -1,6 +1,7 @@
 //! The microphone on its own thread and recognition on another. The loaded model is reused between
 //! recordings and freed after a while without one.
 
+use crate::loopback::Mixer;
 use crate::settings::Settings;
 use crate::text::Transcript;
 use std::path::PathBuf;
@@ -140,6 +141,7 @@ fn record(s: &Settings, stop: &AtomicBool, mut on_chunk: impl FnMut(Vec<f32>)) -
             peak: 0.3,
             applied: 1.0,
         };
+        let mut system = Mixer::default();
         let mut next = 0;
         // 0.3 s more after stop, so a word still being said is not cut.
         let mut tail = if s.catch_last_words { 6 } else { 0 };
@@ -161,6 +163,7 @@ fn record(s: &Settings, stop: &AtomicBool, mut on_chunk: impl FnMut(Vec<f32>)) -
             let mut chunk: Vec<f32> = buffers_at(header, samples);
             if !chunk.is_empty() {
                 cleaner.clean(&mut chunk);
+                system.mix(&mut chunk); // after cleaning: the gain is for the voice only
                 on_chunk(chunk);
             }
             if stop.load(Ordering::Relaxed) {

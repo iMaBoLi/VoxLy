@@ -88,6 +88,7 @@ settings! {
     digits: String = "keep".into(),
     replacements: String = String::new(),
     new_line: bool = true,
+    system_sound: bool = false,
     keep_screen_on: bool = true,
     auto_copy: bool = false,
     save_history: bool = true,

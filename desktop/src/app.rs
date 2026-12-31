@@ -1,5 +1,6 @@
 //! What the app knows and does; drawing is in `ui`.
 
+use crate::loopback;
 use crate::catalog::{Model, MODELS, PARAGRAPHS, VAD};
 use crate::edits::Field;
 use crate::engine::{self, Command, Config};
@@ -120,6 +121,7 @@ impl App {
         let dir = settings::app_dir();
         let settings = Settings::load(&dir.join("settings.json"));
         let theme = Theme::new(&settings.theme, &settings.accent, win::system_dark());
+        loopback::ON.store(settings.system_sound, Ordering::Relaxed);
         let events = post.clone();
         App {
             hwnd,
@@ -175,6 +177,7 @@ impl App {
     pub fn update(&mut self, change: impl FnOnce(&mut Settings)) {
         change(&mut self.settings);
         self.settings.save(&self.dir.join("settings.json"));
+        loopback::ON.store(self.settings.system_sound, Ordering::Relaxed);
         self.theme = Theme::new(&self.settings.theme, &self.settings.accent, win::system_dark());
         win::dark_title(self.hwnd, self.theme.dark);
     }

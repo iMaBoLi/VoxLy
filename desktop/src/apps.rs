@@ -51,6 +51,7 @@ pub fn draw(app: &App, f: &mut Frame, x: f32, y: f32, w: f32) -> f32 {
         Row::Toggle("Voice typing in other apps", "Off hides the floating microphone and stops listening.", s.typing_on, |s| s.typing_on = !s.typing_on),
     ], x, y, w);
     y = section(app, f, "How it behaves", vec![
+        Row::Toggle("Write the PC's sound too", "Videos and music playing on this PC, written along with your voice.", s.system_sound, |s| s.system_sound = !s.system_sound),
         Row::Toggle("Listen automatically", "Starts when a text cursor appears. Click the floating microphone to pause.", s.auto_listen, |s| s.auto_listen = !s.auto_listen),
         Row::Toggle("Always show the microphone", "Some apps hide their cursor from Windows; the button stays for them.", s.always_bubble, |s| s.always_bubble = !s.always_bubble),
         Row::Note("Ctrl+Alt+Space starts and stops it in any window."),

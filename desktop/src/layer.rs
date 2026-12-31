@@ -8,21 +8,22 @@ use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::Win32::Graphics::Gdi::*;
 
-/// A square 32-bit bitmap selected into its own device context.
+/// A 32-bit bitmap selected into its own device context.
 pub struct Layer {
     pub dc: HDC,
     pub bitmap: HBITMAP,
-    pub side: i32,
+    pub width: i32,
+    pub height: i32,
     before: HGDIOBJ,
 }
 
 impl Layer {
-    pub fn new(side: i32) -> Result<Layer> {
+    pub fn new(width: i32, height: i32) -> Result<Layer> {
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: side,
-                biHeight: -side,
+                biWidth: width,
+                biHeight: -height,
                 biPlanes: 1,
                 biBitCount: 32,
                 ..Default::default()
@@ -34,7 +35,7 @@ impl Layer {
             let dc = CreateCompatibleDC(None);
             let mut bits = std::ptr::null_mut();
             match CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, None, 0) {
-                Ok(bitmap) => Ok(Layer { dc, bitmap, side, before: SelectObject(dc, bitmap) }),
+                Ok(bitmap) => Ok(Layer { dc, bitmap, width, height, before: SelectObject(dc, bitmap) }),
                 Err(e) => {
                     let _ = DeleteDC(dc);
                     Err(e)
@@ -49,13 +50,13 @@ impl Layer {
             pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
             ..Default::default()
         };
-        let all = RECT { left: 0, top: 0, right: self.side, bottom: self.side };
+        let all = RECT { left: 0, top: 0, right: self.width, bottom: self.height };
         // Safety: drawing happens between BeginDraw and EndDraw on a bound device context.
         unsafe {
             let target = gfx.d2d.CreateDCRenderTarget(&properties)?;
             target.BindDC(self.dc, &all)?;
             let rt: ID2D1RenderTarget = target.cast()?;
-            let dpi = 96.0 * self.side as f32 / units;
+            let dpi = 96.0 * self.width as f32 / units;
             rt.SetDpi(dpi, dpi);
             // ClearType needs an opaque background.
             rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);

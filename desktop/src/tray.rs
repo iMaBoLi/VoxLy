@@ -18,7 +18,7 @@ const QUIT: usize = 2;
 
 /// The VoxLy mark: a violet disc with three bars.
 pub fn mark(gfx: &Gfx) -> Result<HICON> {
-    let layer = Layer::new(64)?;
+    let layer = Layer::new(64, 64)?;
     layer.draw(gfx, 64.0, |p| {
         p.gradient(Rect::new(1.0, 1.0, 62.0, 62.0), 31.0, rgb(0x7C6CFF), rgb(0xC24BB4));
         for (x, half) in [(19.0, 8.0), (32.0, 17.0), (45.0, 8.0)] {

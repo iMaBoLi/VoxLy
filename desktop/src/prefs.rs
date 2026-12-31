@@ -77,6 +77,7 @@ fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
             Toggle("Each recording on a new line", "", s.new_line, |s| s.new_line = !s.new_line),
         ]),
         ("Recording", '\u{E7C8}', RED, vec![
+            Toggle("Write the PC's sound too", "Videos and music playing on this PC, written along with your voice.", s.system_sound, |s| s.system_sound = !s.system_sound),
             Toggle("Keep screen on", "", s.keep_screen_on, |s| s.keep_screen_on = !s.keep_screen_on),
             Toggle("Copy automatically", "Copies the text when a recording ends.", s.auto_copy, |s| s.auto_copy = !s.auto_copy),
             Toggle("Save recent texts", "", s.save_history, |s| s.save_history = !s.save_history),

@@ -9,6 +9,7 @@ mod engine;
 mod gfx;
 mod keys;
 mod layer;
+mod loopback;
 mod prefs;
 mod screens;
 mod settings;
@@ -21,7 +22,7 @@ mod uia;
 mod win;
 
 use app::{App, Post};
-use bubble::Bubble;
+use bubble::{Bubble, Click};
 use edits::{Edits, Field};
 use gfx::{Gfx, Painter, Rect};
 use std::cell::RefCell;
@@ -246,12 +247,16 @@ unsafe extern "system" fn mic_procedure(hwnd: HWND, message: u32, wparam: WPARAM
         WM_LBUTTONUP => {
             with(|ui| {
                 let snap = ui.app.settings.snap_to_edge;
-                if ui.bubble.as_mut().is_some_and(|b| b.release(snap)) {
-                    ui.app.typing.practicing = ui.edits.focused(Field::Practice);
-                    ui.app.toggle_typing();
-                    ui.redraw();
-                    ui.clock();
+                match ui.bubble.as_mut().and_then(|b| b.release(snap)) {
+                    Some(Click::Mic) => {
+                        ui.app.typing.practicing = ui.edits.focused(Field::Practice);
+                        ui.app.toggle_typing();
+                    }
+                    Some(Click::Sound) => ui.app.update(|s| s.system_sound = !s.system_sound),
+                    None => return,
                 }
+                ui.redraw();
+                ui.clock();
             });
         }
         _ => return DefWindowProcW(hwnd, message, wparam, lparam),

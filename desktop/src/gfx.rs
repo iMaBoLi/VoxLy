@@ -295,6 +295,13 @@ impl Painter<'_> {
         }
     }
 
+    pub fn line(&self, from: (f32, f32), to: (f32, f32), width: f32, color: Color) {
+        if let Some(brush) = self.solid(color) {
+            // Safety: live brush.
+            unsafe { self.rt.DrawLine(point(from.0, from.1), point(to.0, to.1), &brush, width, None) }
+        }
+    }
+
     pub fn circle(&self, x: f32, y: f32, radius: f32, color: Color) {
         self.fill(Rect::new(x - radius, y - radius, radius * 2.0, radius * 2.0), radius, color);
     }
