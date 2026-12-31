@@ -413,7 +413,7 @@ fn main() -> Result<()> {
         }
 
         let gfx = Gfx::new()?;
-        let icon = tray::mark(&gfx)?;
+        let icon = tray::mark()?;
         let instance = GetModuleHandleW(None)?;
         let class = WNDCLASSW {
             lpfnWndProc: Some(procedure),

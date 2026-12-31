@@ -39,6 +39,7 @@ impl Color {
 }
 
 pub const WHITE: Color = rgb(0xFFFFFF);
+pub const NEON: [Color; 3] = [rgb(0x4FE3F5), rgb(0x9D91FF), rgb(0xFF6B7A)];
 pub const RED: Color = rgb(0xFF5A5F);
 /// The dark island at the top, the same in every theme.
 pub const INK: Color = rgb(0x0B0D1C);
@@ -299,6 +300,15 @@ impl Painter<'_> {
         if let Some(brush) = self.solid(color) {
             // Safety: live brush.
             unsafe { self.rt.DrawLine(point(from.0, from.1), point(to.0, to.1), &brush, width, None) }
+        }
+    }
+
+    /// A ring coloured like the Android mark's: cyan through violet to red.
+    pub fn neon_ring(&self, x: f32, y: f32, radius: f32, width: f32) {
+        let r = Rect::new(x - radius, y - radius, radius * 2.0, radius * 2.0);
+        if let Some(brush) = self.linear(r, NEON[0], NEON[2]) {
+            // Safety: live brush.
+            unsafe { self.rt.DrawRoundedRectangle(&Self::rounded(r, radius), &brush, width, None) }
         }
     }
 

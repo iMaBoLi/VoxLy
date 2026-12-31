@@ -1,10 +1,8 @@
 //! The icon next to the clock, so typing in other apps keeps working with the window closed.
 
-use crate::gfx::{rgb, Gfx, Rect, WHITE};
-use crate::layer::Layer;
-use windows::core::{w, Result};
+use windows::core::{w, Result, PCWSTR};
 use windows::Win32::Foundation::{HWND, POINT};
-use windows::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -16,23 +14,10 @@ pub const SHOW: u32 = WM_APP + 2;
 const OPEN: usize = 1;
 const QUIT: usize = 2;
 
-/// The VoxLy mark: a violet disc with three bars.
-pub fn mark(gfx: &Gfx) -> Result<HICON> {
-    let layer = Layer::new(64, 64)?;
-    layer.draw(gfx, 64.0, |p| {
-        p.gradient(Rect::new(1.0, 1.0, 62.0, 62.0), 31.0, rgb(0x7C6CFF), rgb(0xC24BB4));
-        for (x, half) in [(19.0, 8.0), (32.0, 17.0), (45.0, 8.0)] {
-            p.fill(Rect::new(x - 3.5, 32.0 - half, 7.0, half * 2.0), 3.5, WHITE);
-        }
-    })?;
-    // Safety: the icon copies both bitmaps, which may go afterwards.
-    unsafe {
-        let mask = CreateBitmap(64, 64, 1, 1, None);
-        let info = ICONINFO { fIcon: true.into(), xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: layer.bitmap };
-        let icon = CreateIconIndirect(&info);
-        let _ = DeleteObject(mask);
-        icon
-    }
+/// The icon inside the .exe (see build.rs): the Android launcher icon.
+pub fn mark() -> Result<HICON> {
+    // Safety: resource 1 of this program.
+    unsafe { LoadIconW(GetModuleHandleW(None)?, PCWSTR(1 as *const u16)) }
 }
 
 fn data(hwnd: HWND) -> NOTIFYICONDATAW {

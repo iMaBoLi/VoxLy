@@ -2,7 +2,7 @@
 
 use crate::app::{Action, App, Screen, Slide};
 use crate::edits::{Field, Placed};
-use crate::gfx::{rtl, style, Painter, Rect, Style, Theme, INK, RED, WHITE};
+use crate::gfx::{INK, NEON, Painter, RED, Rect, Style, Theme, WHITE, rgb, rtl, style};
 use crate::{apps, prefs, screens, text, win};
 use std::rc::Rc;
 use windows::Win32::Graphics::DirectWrite::*;
@@ -144,12 +144,19 @@ fn header(app: &App, f: &mut Frame) {
     }
 }
 
+/// The Android mark: five voice bars whose ends draw a V, inside a light ring.
 pub fn logo(f: &Frame, x: f32, y: f32, radius: f32) {
-    f.p.gradient(Rect::new(x - radius, y - radius, radius * 2.0, radius * 2.0), radius, f.t.main, f.t.end);
-    for (i, tall) in [0.35, 0.65, 0.35].iter().enumerate() {
-        let bar = radius * tall;
-        let bx = x + (i as f32 - 1.0) * radius * 0.42;
-        f.p.fill(Rect::new(bx - radius * 0.1, y - bar, radius * 0.2, bar * 2.0), radius * 0.1, WHITE);
+    let side = radius * 2.0;
+    let (left, top) = (x - radius, y - radius);
+    f.p.circle(x, y, radius, rgb(0x0B0E26));
+    f.p.neon_ring(x, y, radius - side * 0.03, side * 0.05);
+    for (i, low) in [-0.02, 0.08, 0.2, 0.08, -0.02].into_iter().enumerate() {
+        let part = i as f32 / 4.0;
+        let color = if part < 0.5 { NEON[0].mix(NEON[1], part * 2.0) } else { NEON[1].mix(NEON[2], part * 2.0 - 1.0) };
+        let wide = side * 0.08;
+        let from = top + side * 0.36 - wide / 2.0;
+        let bar = Rect::new(left + side * (0.26 + 0.12 * i as f32) - wide / 2.0, from, wide, top + side * (0.55 + low) + wide / 2.0 - from);
+        f.p.fill(bar, wide / 2.0, color);
     }
 }
 
