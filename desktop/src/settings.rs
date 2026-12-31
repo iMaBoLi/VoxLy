@@ -37,7 +37,9 @@ macro_rules! settings {
             }
 
             pub fn save(&self, path: &Path) {
-                save(path, &json!({ $(stringify!($name): self.$name.clone()),* }).to_string());
+                let mut map = serde_json::Map::new();
+                $(map.insert(stringify!($name).into(), self.$name.clone().into());)*
+                save(path, &Value::Object(map).to_string());
             }
         }
     };
