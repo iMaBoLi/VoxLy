@@ -3,6 +3,7 @@
 
 mod catalog;
 mod engine;
+mod gfx;
 mod settings;
 mod store;
 mod text;
