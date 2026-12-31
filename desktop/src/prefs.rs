@@ -83,6 +83,7 @@ fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
             Toggle("Save recent texts", "", s.save_history, |s| s.save_history = !s.save_history),
         ]),
         ("Other apps", icon::APPS, violet, vec![
+            Toggle("Start with Windows", "Waits next to the clock after you sign in.", s.autostart, |s| s.autostart = !s.autostart),
             Toggle("Voice typing in other apps", "", s.typing_on, |s| s.typing_on = !s.typing_on),
             Toggle("Listen automatically", "Starts when you are in a text box.", s.auto_listen, |s| s.auto_listen = !s.auto_listen),
             Toggle("Always show the microphone", "", s.always_bubble, |s| s.always_bubble = !s.always_bubble),

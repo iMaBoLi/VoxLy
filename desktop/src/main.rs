@@ -449,7 +449,12 @@ fn main() -> Result<()> {
         if RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE.0 as u32).is_err() {
             with(|ui| ui.app.typing_status = "Another app already uses Ctrl+Alt+Space".into());
         }
-        let _ = ShowWindow(hwnd, SW_SHOW);
+        // Started by Windows: only the icon next to the clock.
+        if std::env::args().any(|a| a == win::HIDDEN) {
+            with(|ui| ui.clock());
+        } else {
+            let _ = ShowWindow(hwnd, SW_SHOW);
+        }
 
         let mut message = MSG::default();
         while GetMessageW(&mut message, None, 0, 0).as_bool() {

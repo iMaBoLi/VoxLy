@@ -122,6 +122,7 @@ impl App {
         let settings = Settings::load(&dir.join("settings.json"));
         let theme = Theme::new(&settings.theme, &settings.accent, win::system_dark());
         loopback::ON.store(settings.system_sound, Ordering::Relaxed);
+        win::autostart(settings.autostart);
         let events = post.clone();
         App {
             hwnd,
@@ -175,7 +176,11 @@ impl App {
     }
 
     pub fn update(&mut self, change: impl FnOnce(&mut Settings)) {
+        let started = self.settings.autostart;
         change(&mut self.settings);
+        if self.settings.autostart != started {
+            win::autostart(self.settings.autostart);
+        }
         self.settings.save(&self.dir.join("settings.json"));
         loopback::ON.store(self.settings.system_sound, Ordering::Relaxed);
         self.theme = Theme::new(&self.settings.theme, &self.settings.accent, win::system_dark());

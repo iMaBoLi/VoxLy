@@ -6,7 +6,7 @@ use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_D
 use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
-use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+use windows::Win32::System::Registry::{RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_DWORD};
 use windows::Win32::UI::Controls::Dialogs::{GetSaveFileNameW, OFN_OVERWRITEPROMPT, OPENFILENAMEW};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -27,6 +27,25 @@ pub fn system_dark() -> bool {
         );
     }
     light == 0
+}
+
+/// The start argument of a launch by Windows: stay next to the clock.
+pub const HIDDEN: &str = "--hidden";
+
+/// Adds VoxLy to, or takes it from, the programs Windows starts at sign-in. Written again at
+/// every start, so a moved .exe is still found.
+pub fn autostart(on: bool) {
+    let key = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
+    // Safety: zero-terminated strings; the size covers the value and its terminator.
+    unsafe {
+        if !on {
+            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, key, w!("VoxLy"));
+        } else if let Ok(exe) = std::env::current_exe() {
+            let command = HSTRING::from(format!("\"{}\" {HIDDEN}", exe.display()));
+            let size = (command.len() as u32 + 1) * 2;
+            let _ = RegSetKeyValueW(HKEY_CURRENT_USER, key, w!("VoxLy"), REG_SZ.0, Some(command.as_ptr().cast()), size);
+        }
+    }
 }
 
 pub fn dark_title(hwnd: HWND, dark: bool) {

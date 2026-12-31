@@ -49,6 +49,7 @@ pub fn draw(app: &App, f: &mut Frame, x: f32, y: f32, w: f32) -> f32 {
 
     y = section(app, f, "Other apps", vec![
         Row::Toggle("Voice typing in other apps", "Off hides the floating microphone and stops listening.", s.typing_on, |s| s.typing_on = !s.typing_on),
+        Row::Toggle("Start with Windows", "Waits next to the clock after you sign in.", s.autostart, |s| s.autostart = !s.autostart),
     ], x, y, w);
     y = section(app, f, "How it behaves", vec![
         Row::Toggle("Write the PC's sound too", "Videos and music playing on this PC, written along with your voice.", s.system_sound, |s| s.system_sound = !s.system_sound),

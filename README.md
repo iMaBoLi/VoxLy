@@ -65,6 +65,7 @@ New in 0.4.0: a native app written in Rust, drawn directly with Windows' own Dir
 
 - Click a text box in any program and speak, or use the floating microphone or **Ctrl+Alt+Space**.
 - Send by voice presses **Enter**.
+- VoxLy starts with Windows and waits next to the clock. Turn **Start with Windows** off on the **Other apps** screen or in Settings.
 - With typing in other apps on, closing the window keeps VoxLy next to the clock; quit it from that icon.
 - To stay light, it draws only when something changes and frees the language model after 5 minutes without a recording.
 - While **Listen automatically** is on, the microphone starts whenever a text cursor appears. Turn it off to start only by hand.
