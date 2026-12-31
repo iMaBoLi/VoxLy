@@ -3,8 +3,9 @@
 ## 0.4.0
 
 ### New
-- **VoxLy for Windows** (first version): the same look and features, offline, with typing into other programs, a floating microphone and Ctrl+Alt+Space.
-- One `build.cmd` builds both the Android APK and the Windows installer.
+- **VoxLy for Windows** (first version): a small native app in Rust that looks like the Android one, offline, with typing into other programs, send by voice, a floating microphone, a tray icon and Ctrl+Alt+Space.
+- It is a single `.exe` of about 2 MB, with no Java and no installer.
+- One `build.cmd` builds both the Android APK and the Windows app.
 
 ### Removed
 - The old APK build scripts, including the Termux one.

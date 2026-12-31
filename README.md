@@ -48,11 +48,15 @@ A speech-to-text app for Android and Windows, powered by [TinyASR](https://huggi
 
 ## Windows
 
-New in 0.4.0. Build the installer with `build.cmd` (see below), run it, then download a language inside the app and pick your microphone in **Settings → Microphone**.
+New in 0.4.0: a native app written in Rust, drawn directly with Windows' own Direct2D. No Java, no emulation, no installer: one `.exe` of about 2 MB (the language model is downloaded separately).
+
+Build it with `build.cmd` (see below), run the `.exe`, then download a language inside the app and pick your microphone in **Settings → Microphone**.
 
 - Click a text box in any program and speak, or use the floating microphone or **Ctrl+Alt+Space**.
 - Send by voice presses **Enter**.
-- Closing the window keeps VoxLy next to the clock; quit it from that icon.
+- With typing in other apps on, closing the window keeps VoxLy next to the clock; quit it from that icon.
+- To stay light, it draws only when something changes and frees the language model after 5 minutes without a recording.
+- While **Listen automatically** is on, the microphone starts whenever a text cursor appears. Turn it off to start only by hand.
 
 Differences from Android:
 
