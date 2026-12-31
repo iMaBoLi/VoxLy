@@ -1,0 +1,28 @@
+name: Windows app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/windows.yml, desktop/**, native/**]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build installer
+        shell: cmd
+        working-directory: desktop
+        run: ..\gradlew.bat -p . packageExe --no-daemon
+      - name: Add it to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp desktop/build/compose/binaries/main/exe/*.exe VoxLy-0.3.0-windows-x64.exe
+          gh release upload v0.3.0 VoxLy-0.3.0-windows-x64.exe --clobber
