@@ -62,6 +62,7 @@ fun App(vm: MainViewModel, nav: MutableState<Screen>) {
                     Screen.Home -> HomeScreen(vm, padding, snackbar, open = { screen = it })
                     Screen.Models -> ModelsScreen(vm, padding)
                     Screen.History -> HistoryScreen(vm, padding, openHome = { screen = Screen.Home })
+                    Screen.Settings -> SettingsScreen(vm, padding)
                     else -> {}
                 }
             }
