@@ -3,7 +3,7 @@
 use crate::app::{Action, App, Screen, Slide};
 use crate::edits::{Field, Placed};
 use crate::gfx::{rtl, style, Painter, Rect, Style, Theme, INK, RED, WHITE};
-use crate::{prefs, screens, text, win};
+use crate::{apps, prefs, screens, text, win};
 use std::rc::Rc;
 use windows::Win32::Graphics::DirectWrite::*;
 
@@ -195,7 +195,8 @@ fn scrolled(app: &mut App, f: &mut Frame, body: Rect, screen: Screen) {
         Screen::Models => screens::models(app, f, x, y, w),
         Screen::History => screens::history(app, f, x, y, w),
         Screen::Settings => prefs::draw(app, f, x, y, w),
-        _ => y,
+        Screen::Apps => apps::draw(app, f, x, y, w),
+        Screen::Home => y,
     };
     f.p.unclip();
     let height = end + at - body.y + 16.0;

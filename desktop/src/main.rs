@@ -2,6 +2,7 @@
 #![allow(dead_code)] // the parts are wired together in the following commits
 
 mod app;
+mod apps;
 mod catalog;
 mod edits;
 mod engine;

@@ -8,7 +8,7 @@ use crate::settings::Settings;
 use crate::ui::{icon, Frame};
 use std::rc::Rc;
 
-enum Row {
+pub enum Row {
     Toggle(&'static str, &'static str, bool, fn(&mut Settings)),
     Choices(&'static str, &'static str, Vec<(String, bool, Action)>),
     Range(&'static str, String, f32, Slide),
@@ -143,7 +143,7 @@ fn note_height(f: &Frame, note: &str, w: f32) -> f32 {
     }
 }
 
-fn row(app: &App, f: &mut Frame, row: Row, x: f32, y: f32, w: f32) -> f32 {
+pub fn row(app: &App, f: &mut Frame, row: Row, x: f32, y: f32, w: f32) -> f32 {
     let t = f.t;
     let title = style(14.0, t.text);
     let muted = style(12.0, t.muted).wrap();
@@ -241,7 +241,7 @@ fn row(app: &App, f: &mut Frame, row: Row, x: f32, y: f32, w: f32) -> f32 {
 }
 
 /// The height `row` takes, so the card can be drawn behind it first.
-fn height(f: &Frame, row: &Row, w: f32) -> f32 {
+pub fn height(f: &Frame, row: &Row, w: f32) -> f32 {
     match row {
         Row::Toggle(name, note, ..) => {
             (f.p.gfx.measure(name, style(14.0, WHITE).wrap(), w - 70.0).1 + note_height(f, note, w - 70.0)).max(30.0)

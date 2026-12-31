@@ -94,6 +94,8 @@ pub struct App {
     pub view_height: f32,
     pub search: String,
     pub practice: String,
+    /// What typing into other apps did last.
+    pub typing_status: String,
     pub open: Vec<&'static str>,
     /// The destructive button waiting for its second tap.
     pub armed: Option<&'static str>,
@@ -139,9 +141,10 @@ impl App {
             view_height: 0.0,
             search: String::new(),
             practice: String::new(),
+            typing_status: String::new(),
             open: vec!["Send by voice"],
             armed: None,
-            stale: vec![Field::Message, Field::SendPhrase, Field::Hotwords, Field::Replacements],
+            stale: vec![Field::Message, Field::SendPhrase, Field::Hotwords, Field::Replacements, Field::Practice],
             deferred: Vec::new(),
             post,
             inbox,
