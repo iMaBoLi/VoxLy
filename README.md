@@ -1,22 +1,23 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="VoxLy: speak, and it types. Offline speech-to-text for Android." width="100%">
+  <img src="docs/banner.svg" alt="VoxLy: speak, and it types. Offline speech-to-text." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/iMaBoLi/VoxLy/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iMaBoLi/VoxLy?color=7C6CFF"></a>
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-35D0E5">
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%2F11-7C6CFF">
   <img alt="Offline" src="https://img.shields.io/badge/works-offline-111A33">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-FF5A5F">
 </p>
 
 <p align="center">
-  <b>Offline speech-to-text for Android. Speak, and it types.</b><br>
+  <b>Offline speech-to-text for Android and Windows. Speak, and it types.</b><br>
   <a href="https://github.com/iMaBoLi/VoxLy/releases/latest">Download the latest release</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ## What is VoxLy?
 
-A speech-to-text app for Android, powered by [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). Download a language model once; after that everything runs on the phone and your voice never leaves it.
+A speech-to-text app for Android and Windows, powered by [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). Download a language model once; after that everything runs on your device and your voice never leaves it. The two apps look the same and work on their own; they never need to connect to each other.
 
 <p align="center">
   <img src="docs/demo.svg" alt="Tap a message box, speak, and the words are typed live" width="100%">
@@ -39,13 +40,28 @@ A speech-to-text app for Android, powered by [TinyASR](https://huggingface.co/Te
   <img src="docs/features.svg" alt="VoxLy: live voice spectrum, animated dock, voice typing in other apps" width="100%">
 </p>
 
-## Install
+## Install on Android
 
 1. Download the APK from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest) and install it (Android 8+, 64-bit phones).
 2. Open the app and download a language model (about 30 to 40 MB). This is the only time internet is needed.
 3. Allow the microphone and speak.
 
-## Typing into other apps
+## Windows
+
+New in 0.4.0. Build the installer with `build.cmd` (see below), run it, then download a language inside the app and pick your microphone in **Settings → Microphone**.
+
+- Click a text box in any program and speak, or use the floating microphone or **Ctrl+Alt+Space**.
+- Send by voice presses **Enter**.
+- Closing the window keeps VoxLy next to the clock; quit it from that icon.
+
+Differences from Android:
+
+- There is no phone-sound writing, noise suppression or vibration.
+- **Share** opens a new e-mail.
+- Automatic listening works only in programs that tell Windows where the text cursor is.
+- Password boxes are recognised only in classic Windows dialogs, so do not dictate into one in a browser.
+
+## Typing into other apps on Android
 
 1. Open **Other apps** and follow the steps until they are all ticked.
 2. On Android 13+, if the switch is greyed out: **App info → ⋮ → Allow restricted settings**.
@@ -60,7 +76,7 @@ A speech-to-text app for Android, powered by [TinyASR](https://huggingface.co/Te
 
 Say your message, finish with "**ارسال شود**" (the default phrase, Persian for "send"), then stay quiet for a moment. In **Settings → Send by voice** you can turn it off, change the phrase, or set the wait (0.5 to 3 seconds). The send button is found by its label, so some apps may not work. The **Last event** line on the Other apps screen shows what happened.
 
-## Settings
+## Android settings
 
 | Section | What you can set |
 |---|---|
@@ -80,15 +96,14 @@ Speech recognition is fully offline. The app uses the microphone, and the intern
 
 ## Build from source
 
-On the phone, in Termux (saves the APK to Downloads):
+On Windows 10/11 (x64), double-click **`build.cmd`**. It downloads what is missing (Java 17, Gradle, the Android SDK and NDK, Rust) and saves both apps to the Desktop:
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/iMaBoLi/VoxLy/main/scripts/termux-build.sh | bash
-```
+- `VoxLy-0.4.0.apk` for Android
+- `VoxLy-0.4.0-windows-x64.exe` for Windows
 
-On Windows: double-click `build-windows.cmd` and press **Build APK** (saved to the Desktop).
+The first run takes a while. If a download fails, run it again; it continues where it stopped.
 
-On other systems (JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85+):
+The Android app alone, on other systems (JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85+):
 
 ```sh
 rustup target add aarch64-linux-android

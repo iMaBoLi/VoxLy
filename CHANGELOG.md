@@ -1,5 +1,14 @@
 # VoxLy changelog
 
+## 0.4.0
+
+### New
+- **VoxLy for Windows** (first version): the same look and features, offline, with typing into other programs, a floating microphone and Ctrl+Alt+Space.
+- One `build.cmd` builds both the Android APK and the Windows installer.
+
+### Removed
+- The old APK build scripts, including the Termux one.
+
 ## 0.3.0
 
 ### New
