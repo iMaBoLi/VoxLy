@@ -3,11 +3,13 @@
 
 mod app;
 mod apps;
+mod bubble;
 mod catalog;
 mod edits;
 mod engine;
 mod gfx;
 mod keys;
+mod layer;
 mod prefs;
 mod screens;
 mod settings;
@@ -18,6 +20,7 @@ mod ui;
 mod win;
 
 use app::{App, Post};
+use bubble::Bubble;
 use edits::{Edits, Field};
 use gfx::{Gfx, Painter, Rect};
 use std::cell::RefCell;
@@ -41,6 +44,7 @@ struct Ui {
     edits: Edits,
     ticking: bool,
     watching: bool,
+    bubble: Option<Bubble>,
 }
 
 thread_local! {
@@ -77,6 +81,9 @@ impl Ui {
 
     /// Timers run only while needed, so an idle window uses no processor.
     fn clock(&mut self) {
+        if let Some(bubble) = &mut self.bubble {
+            bubble.sync(&self.app, &self.gfx);
+        }
         let wanted = self.app.animating();
         if wanted != self.ticking {
             self.ticking = wanted;
@@ -215,6 +222,32 @@ impl Ui {
         *at = (*at - notches * 60.0).clamp(0.0, most);
         self.redraw();
     }
+}
+
+/// The floating microphone's window.
+unsafe extern "system" fn mic_procedure(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    match message {
+        WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
+        WM_LBUTTONDOWN => {
+            with(|ui| ui.bubble.as_mut().map(Bubble::press));
+        }
+        WM_MOUSEMOVE => {
+            with(|ui| ui.bubble.as_mut().map(Bubble::drag));
+        }
+        WM_LBUTTONUP => {
+            with(|ui| {
+                let snap = ui.app.settings.snap_to_edge;
+                if ui.bubble.as_mut().is_some_and(|b| b.release(snap)) {
+                    ui.app.typing.practicing = ui.edits.focused(Field::Practice);
+                    ui.app.toggle_typing();
+                    ui.redraw();
+                    ui.clock();
+                }
+            });
+        }
+        _ => return DefWindowProcW(hwnd, message, wparam, lparam),
+    }
+    LRESULT(0)
 }
 
 /// Dialogs run their own message loop, so they start only after the app is released.
@@ -365,7 +398,10 @@ fn main() -> Result<()> {
         let app = App::new(hwnd, Post { send, hwnd: hwnd.0 as isize }, inbox);
         win::dark_title(hwnd, app.theme.dark);
         let gfx = Gfx::new()?;
-        UI.with(|ui| *ui.borrow_mut() = Some(Ui { app, gfx, target: None, edits: Edits::default(), ticking: false, watching: false }));
+        UI.with(|ui| *ui.borrow_mut() = Some(Ui { app, gfx, target: None, edits: Edits::default(), ticking: false, watching: false, bubble: None }));
+        with(|ui| {
+            ui.bubble = Bubble::new(Some(mic_procedure), ui.app.dir.join("bubble.txt")).ok();
+        });
         if RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE.0 as u32).is_err() {
             with(|ui| ui.app.typing_status = "Another app already uses Ctrl+Alt+Space".into());
         }

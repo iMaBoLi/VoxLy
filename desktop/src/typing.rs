@@ -82,6 +82,8 @@ pub struct Typing {
     enter: Option<(Instant, isize)>,
     /// The practice box inside VoxLy has the focus.
     pub practicing: bool,
+    /// The app in front shows a text cursor that can be typed at.
+    pub caret: bool,
 }
 
 impl Typing {
@@ -251,6 +253,7 @@ impl App {
             return;
         }
         let editable = focus.caret && !focus.password && (!focus.own || self.typing.practicing);
+        self.typing.caret = editable;
         if let Some(s) = &self.typing.session {
             if focus.window != s.writer.window || (s.by_cursor && !editable) {
                 self.stop();
