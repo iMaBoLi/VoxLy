@@ -118,7 +118,7 @@ On Windows 10/11 (x64), double-click **`build.cmd`**. It downloads what is missi
 - `VoxLy-0.4.0.apk` for Android
 - `VoxLy-0.4.0-windows-x64.exe` for Windows
 
-The first run takes a while. If a download fails, run it again; it continues where it stopped.
+The first run takes a while. A Gradle you already have is used instead of downloading it again: put `gradle-8.10.2-bin.zip` (or the unzipped `gradle-8.10.2` folder) next to `build.cmd`. If a download fails, run it again; it continues where it stopped.
 
 The Android app alone, on other systems (JDK 17, Android SDK 35, NDK 27.2.12479018, Rust 1.85+):
 

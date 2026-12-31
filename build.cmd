@@ -80,11 +80,27 @@ try {
     $wrapper = Get-Content "$repo\gradle\wrapper\gradle-wrapper.properties" -Raw
     $url = [regex]::Match($wrapper, '(?m)^distributionUrl=(\S+)').Groups[1].Value -replace '\\:', ':'
     $version = [regex]::Match($url, 'gradle-([\d.]+)-').Groups[1].Value
-    $gradle = "$root\gradle-$version\bin\gradle.bat"
-    if (-not (Test-Path $gradle)) {
+    # A Gradle that is already here is used: an unzipped folder next to build.cmd, the one an
+    # earlier build left, or the one gradlew downloaded.
+    $gradle = @(
+        "$repo\gradle-$version\bin\gradle.bat",
+        "$root\gradle-$version\bin\gradle.bat",
+        "$env:USERPROFILE\.gradle\wrapper\dists\gradle-$version-*\*\gradle-$version\bin\gradle.bat"
+    ) | ForEach-Object { Get-Item $_ -ErrorAction SilentlyContinue } | Select-Object -First 1 -ExpandProperty FullName
+    if (-not $gradle) {
+        # A zip next to build.cmd is copied, not moved; a half-downloaded one is resumed.
+        $zip = Get-ChildItem "$repo\*" -Include "gradle-$version-bin*.zip", "gradle-$version-all*.zip" -File |
+            Select-Object -First 1
+        if ($zip) {
+            if ($zip.Name -like '*-all*') { $url = $url -replace '-bin\.zip$', '-all.zip' }
+            Write-Host "Using $($zip.Name)"
+            Copy-Item $zip.FullName (Join-Path $downloads (Split-Path $url -Leaf)) -Force
+        }
         Retry curl.exe -sS -L --fail --connect-timeout 30 -o "$downloads\gradle.sha256" "$url.sha256"
         Expand-To (Get-File $url SHA256 (Get-Content "$downloads\gradle.sha256" -Raw).Trim()) "$root\gradle-$version"
+        $gradle = "$root\gradle-$version\bin\gradle.bat"
     }
+    Write-Host "Gradle: $gradle"
 
     Step '2/5 Android SDK'
     $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
