@@ -64,9 +64,8 @@ try {
     Update-Path
     New-Item -ItemType Directory -Force $downloads | Out-Null
 
-    $jdk = Get-ChildItem "$root\jdk-17", "$env:ProgramFiles\Eclipse Adoptium\jdk-17*" -Directory -ErrorAction SilentlyContinue |
+    $jdk = Get-ChildItem "$env:ProgramFiles\Eclipse Adoptium\jdk-17*" -Directory -ErrorAction SilentlyContinue |
         Where-Object { Test-Path "$($_.FullName)\bin\jpackage.exe" } | Select-Object -First 1
-    # Get-ChildItem of jdk-17 lists its sub-folders, so look at the folder itself too.
     if (Test-Path "$root\jdk-17\bin\jpackage.exe") { $env:JAVA_HOME = "$root\jdk-17" }
     elseif ($jdk) { $env:JAVA_HOME = $jdk.FullName }
     else {
