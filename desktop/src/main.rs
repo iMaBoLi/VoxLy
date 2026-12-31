@@ -14,6 +14,7 @@ mod screens;
 mod settings;
 mod store;
 mod text;
+mod tray;
 mod typing;
 mod ui;
 mod win;
@@ -24,7 +25,8 @@ use edits::{Edits, Field};
 use gfx::{Gfx, Painter, Rect};
 use std::cell::RefCell;
 use windows::core::{w, Interface, Result};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::Graphics::Direct2D::Common::D2D_SIZE_U;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::Gdi::{AddFontMemResourceEx, BeginPaint, EndPaint, InvalidateRect, HDC, PAINTSTRUCT};
@@ -44,6 +46,9 @@ struct Ui {
     ticking: bool,
     watching: bool,
     bubble: Option<Bubble>,
+    icon: HICON,
+    /// Explorer sends this after a restart, when the icon has to be added again.
+    taskbar: u32,
 }
 
 thread_local! {
@@ -82,6 +87,10 @@ impl Ui {
     fn clock(&mut self) {
         if let Some(bubble) = &mut self.bubble {
             bubble.sync(&self.app, &self.gfx);
+        }
+        // A hidden window is never painted, so an old message is dropped here.
+        if self.app.toast.as_ref().is_some_and(|t| t.1.elapsed().as_secs_f32() >= 3.0) {
+            self.app.toast = None;
         }
         let wanted = self.app.animating();
         if wanted != self.ticking {
@@ -355,8 +364,26 @@ unsafe extern "system" fn procedure(hwnd: HWND, message: u32, wparam: WPARAM, lp
             info.ptMinTrackSize.x = (400.0 * s) as i32;
             info.ptMinTrackSize.y = (560.0 * s) as i32;
         }
-        WM_DESTROY => PostQuitMessage(0),
-        _ => return DefWindowProcW(hwnd, message, wparam, lparam),
+        // With typing in other apps on, closing only hides: the icon next to the clock keeps VoxLy.
+        WM_CLOSE => {
+            if with(|ui| ui.app.settings.typing_on) == Some(true) {
+                let _ = ShowWindow(hwnd, SW_HIDE);
+            } else {
+                let _ = DestroyWindow(hwnd);
+            }
+        }
+        tray::CLICK => tray::clicked(hwnd, lparam.0 as u32),
+        tray::SHOW => tray::show_window(hwnd),
+        WM_DESTROY => {
+            tray::remove(hwnd);
+            PostQuitMessage(0);
+        }
+        _ => {
+            if let Some(Some(icon)) = with(|ui| (ui.taskbar == message).then_some(ui.icon)) {
+                tray::add(hwnd, icon);
+            }
+            return DefWindowProcW(hwnd, message, wparam, lparam);
+        }
     }
     LRESULT(0)
 }
@@ -370,12 +397,24 @@ fn main() -> Result<()> {
         let count = 0u32;
         AddFontMemResourceEx(font.as_ptr().cast(), font.len() as u32, None, &count);
 
+        // One VoxLy at a time: a second start only brings up the first one's window.
+        let _only = CreateMutexW(None, false, w!("VoxLy.single"))?;
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            if let Ok(first) = FindWindowW(w!("VoxLy"), None) {
+                let _ = PostMessageW(first, tray::SHOW, WPARAM(0), LPARAM(0));
+            }
+            return Ok(());
+        }
+
+        let gfx = Gfx::new()?;
+        let icon = tray::mark(&gfx)?;
         let instance = GetModuleHandleW(None)?;
         let class = WNDCLASSW {
             lpfnWndProc: Some(procedure),
             hInstance: instance.into(),
             lpszClassName: w!("VoxLy"),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
+            hIcon: icon,
             ..Default::default()
         };
         RegisterClassW(&class);
@@ -396,8 +435,8 @@ fn main() -> Result<()> {
         let (send, inbox) = std::sync::mpsc::channel();
         let app = App::new(hwnd, Post { send, hwnd: hwnd.0 as isize }, inbox);
         win::dark_title(hwnd, app.theme.dark);
-        let gfx = Gfx::new()?;
-        UI.with(|ui| *ui.borrow_mut() = Some(Ui { app, gfx, target: None, edits: Edits::default(), ticking: false, watching: false, bubble: None }));
+        UI.with(|ui| *ui.borrow_mut() = Some(Ui { app, gfx, target: None, edits: Edits::default(), ticking: false, watching: false, bubble: None, icon, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) }));
+        tray::add(hwnd, icon);
         with(|ui| {
             ui.bubble = Bubble::new(Some(mic_procedure), ui.app.dir.join("bubble.txt")).ok();
         });
