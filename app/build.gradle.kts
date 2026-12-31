@@ -44,7 +44,7 @@ val cargoBuild by tasks.registering(Exec::class) {
         "-o", file("src/main/jniLibs").absolutePath, "build", "--release",
     )
 }
-// scripts/termux-build.sh builds the library itself and passes -PprebuiltNative
+// build.cmd builds the library itself and passes -PprebuiltNative
 if (!project.hasProperty("prebuiltNative")) {
     tasks.named("preBuild") { dependsOn(cargoBuild) }
 }
