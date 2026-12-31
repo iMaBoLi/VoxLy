@@ -301,7 +301,8 @@ fn message(app: &App, f: &mut Frame, card: Rect) {
     f.text("Message", Rect::new(card.x + 18.0, card.y + 10.0, 90.0, 32.0), style(15.0, t.primary).bold());
     let body = Rect::new(card.x + 12.0, card.y + 48.0, card.w - 24.0, card.h - 60.0);
 
-    let whole = app.recording.as_ref().map(|r| {
+    // Words for another app are not shown here.
+    let whole = app.recording.as_ref().filter(|_| !app.typing.active()).map(|r| {
         let settled = text::polish(&r.live.committed(), &app.settings);
         let full = text::polish(&r.live.full(), &app.settings);
         let solid = text::joined(&app.text, &settled, app.settings.new_line);

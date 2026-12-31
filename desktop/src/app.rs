@@ -6,6 +6,7 @@ use crate::engine::{self, Command, Config};
 use crate::gfx::{Rect, Theme};
 use crate::settings::{self, Entry, Settings};
 use crate::text::{self, Transcript};
+use crate::typing::Typing;
 use crate::{store, win};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -96,6 +97,7 @@ pub struct App {
     pub practice: String,
     /// What typing into other apps did last.
     pub typing_status: String,
+    pub typing: Typing,
     pub open: Vec<&'static str>,
     /// The destructive button waiting for its second tap.
     pub armed: Option<&'static str>,
@@ -142,6 +144,7 @@ impl App {
             search: String::new(),
             practice: String::new(),
             typing_status: String::new(),
+            typing: Typing::default(),
             open: vec!["Send by voice"],
             armed: None,
             stale: vec![Field::Message, Field::SendPhrase, Field::Hotwords, Field::Replacements, Field::Practice],
@@ -207,12 +210,21 @@ impl App {
 
     /// Starts the microphone; false when a recording is already running or no model is installed.
     pub fn record(&mut self) -> bool {
+        self.record_for(false)
+    }
+
+    /// `typing` marks a recording whose words go to another app.
+    pub fn record_for(&mut self, typing: bool) -> bool {
         if self.recording.is_some() || !self.ready() {
             return false;
         }
         self.runs += 1;
         let stop = Arc::new(AtomicBool::new(false));
-        let command = Command::Record { config: self.config(), stop: stop.clone(), run: self.runs };
+        let mut config = self.config();
+        if typing && self.settings.auto_listen {
+            config.settings.stop_after = 0; // listening by itself would only start again
+        }
+        let command = Command::Record { config, stop: stop.clone(), run: self.runs };
         if self.engine.send(command).is_err() {
             return false;
         }
@@ -242,6 +254,13 @@ impl App {
         win::keep_awake(false);
         self.level = 0.0;
         self.wave = [0.0; 13];
+        if self.typing.active() {
+            let (heard, error) = match result {
+                Ok(t) => (t, None),
+                Err(e) => (live, Some(e)),
+            };
+            return self.typing_done(&heard, error);
+        }
         let last = match result {
             Ok(t) => t,
             Err(e) => {
@@ -298,11 +317,13 @@ impl App {
                     self.level = level;
                     self.wave.rotate_left(1);
                     self.wave[12] = level;
+                    self.typing.heard(level);
                 }
             }
             Msg::Engine(Event::Text(id, transcript)) => {
                 if let Some(r) = self.recording.as_mut().filter(|r| r.id == id) {
-                    r.live = transcript;
+                    r.live = transcript.clone();
+                    self.type_words(&transcript);
                 }
             }
             Msg::Engine(Event::Done(id, result)) => {

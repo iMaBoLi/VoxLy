@@ -7,11 +7,13 @@ mod catalog;
 mod edits;
 mod engine;
 mod gfx;
+mod keys;
 mod prefs;
 mod screens;
 mod settings;
 mod store;
 mod text;
+mod typing;
 mod ui;
 mod win;
 
@@ -26,7 +28,9 @@ use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::Gdi::{AddFontMemResourceEx, BeginPaint, EndPaint, InvalidateRect, HDC, PAINTSTRUCT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, SetFocus, VK_ESCAPE};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    RegisterHotKey, ReleaseCapture, SetCapture, SetFocus, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, VK_ESCAPE, VK_SPACE,
+};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Everything owned by the window's thread.
@@ -36,6 +40,7 @@ struct Ui {
     target: Option<ID2D1HwndRenderTarget>,
     edits: Edits,
     ticking: bool,
+    watching: bool,
 }
 
 thread_local! {
@@ -60,7 +65,17 @@ impl Ui {
         }
     }
 
-    /// The clock runs only while something moves, so an idle window uses no processor.
+    /// Looks at the app in front; only what changes the window draws it again.
+    fn watch(&mut self) {
+        self.app.typing.practicing = self.edits.focused(Field::Practice);
+        let before = (self.app.recording.is_some(), self.app.typing_status.clone());
+        self.app.watch();
+        if before != (self.app.recording.is_some(), self.app.typing_status.clone()) {
+            self.redraw();
+        }
+    }
+
+    /// Timers run only while needed, so an idle window uses no processor.
     fn clock(&mut self) {
         let wanted = self.app.animating();
         if wanted != self.ticking {
@@ -71,6 +86,18 @@ impl Ui {
                     SetTimer(self.app.hwnd, 1, 50, None);
                 } else {
                     let _ = KillTimer(self.app.hwnd, 1);
+                }
+            }
+        }
+        let wanted = self.app.settings.typing_on || self.app.typing.waiting();
+        if wanted != self.watching {
+            self.watching = wanted;
+            // Safety: a live window.
+            unsafe {
+                if wanted {
+                    SetTimer(self.app.hwnd, 2, 150, None);
+                } else {
+                    let _ = KillTimer(self.app.hwnd, 2);
                 }
             }
         }
@@ -236,7 +263,22 @@ unsafe extern "system" fn procedure(hwnd: HWND, message: u32, wparam: WPARAM, lp
             });
         }
         WM_TIMER => {
-            with(|ui| ui.redraw());
+            with(|ui| {
+                if wparam.0 == 2 {
+                    ui.watch();
+                } else {
+                    ui.redraw();
+                }
+                ui.clock();
+            });
+        }
+        WM_HOTKEY => {
+            with(|ui| {
+                ui.app.typing.practicing = ui.edits.focused(Field::Practice);
+                ui.app.toggle_typing();
+                ui.redraw();
+                ui.clock();
+            });
         }
         WM_LBUTTONDOWN => {
             let (x, y) = point();
@@ -323,7 +365,10 @@ fn main() -> Result<()> {
         let app = App::new(hwnd, Post { send, hwnd: hwnd.0 as isize }, inbox);
         win::dark_title(hwnd, app.theme.dark);
         let gfx = Gfx::new()?;
-        UI.with(|ui| *ui.borrow_mut() = Some(Ui { app, gfx, target: None, edits: Edits::default(), ticking: false }));
+        UI.with(|ui| *ui.borrow_mut() = Some(Ui { app, gfx, target: None, edits: Edits::default(), ticking: false, watching: false }));
+        if RegisterHotKey(hwnd, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE.0 as u32).is_err() {
+            with(|ui| ui.app.typing_status = "Another app already uses Ctrl+Alt+Space".into());
+        }
         let _ = ShowWindow(hwnd, SW_SHOW);
 
         let mut message = MSG::default();
