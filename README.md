@@ -12,7 +12,7 @@
 
 <p align="center">
   <b>Offline speech-to-text for Android and Windows. Speak, and it types.</b><br>
-  <a href="https://github.com/iMaBoLi/VoxLy/releases/latest">Download the latest release</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/iMaBoLi/VoxLy/releases/latest">Download for Android or Windows</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ## What is VoxLy?
@@ -22,6 +22,15 @@ A speech-to-text app for Android and Windows, powered by [TinyASR](https://huggi
 <p align="center">
   <img src="docs/demo.svg" alt="Tap a message box, speak, and the words are typed live" width="100%">
 </p>
+
+## Download
+
+Get both from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest):
+
+| System | File | Needs |
+|---|---|---|
+| Android | `VoxLy-0.4.0.apk` | Android 8+, 64-bit phone |
+| Windows | `VoxLy-0.4.0-windows-x64.exe` | Windows 10 or 11, 64-bit; nothing to install |
 
 ## Features
 
@@ -42,7 +51,7 @@ A speech-to-text app for Android and Windows, powered by [TinyASR](https://huggi
 
 ## Install on Android
 
-1. Download the APK from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest) and install it (Android 8+, 64-bit phones).
+1. Download the APK from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest) and install it.
 2. Open the app and download a language model (about 30 to 40 MB). This is the only time internet is needed.
 3. Allow the microphone and speak.
 
@@ -50,7 +59,9 @@ A speech-to-text app for Android and Windows, powered by [TinyASR](https://huggi
 
 New in 0.4.0: a native app written in Rust, drawn directly with Windows' own Direct2D. No Java, no emulation, no installer: one `.exe` of about 2 MB (the language model is downloaded separately).
 
-Build it with `build.cmd` (see below), run the `.exe`, then download a language inside the app and pick your microphone in **Settings → Microphone**.
+1. Download the `.exe` from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest) and run it. It is not code-signed, so SmartScreen may warn you: choose **More info → Run anyway**.
+2. Download a language inside the app. This is the only time internet is needed.
+3. Pick your microphone in **Settings → Microphone** and speak.
 
 - Click a text box in any program and speak, or use the floating microphone or **Ctrl+Alt+Space**.
 - Send by voice presses **Enter**.
