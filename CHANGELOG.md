@@ -7,6 +7,7 @@
 - On Windows you can also write what the PC is playing, with a switch above the floating microphone.
 - It starts with Windows (you can turn that off).
 - The `.exe`, the tray and the window carry the same icon and mark as the Android app.
+- The buttons on Windows use the Android app's own icons.
 - It is a single `.exe` of about 2 MB, with no Java and no installer.
 - One `build.cmd` builds both the Android APK and the Windows app.
 

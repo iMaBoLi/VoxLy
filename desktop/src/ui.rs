@@ -8,25 +8,11 @@ use std::rc::Rc;
 use windows::Win32::Graphics::DirectWrite::*;
 
 pub mod icon {
-    pub const MIC: char = '\u{E720}';
-    pub const STOP: char = '\u{E71A}';
-    pub const COPY: char = '\u{E8C8}';
-    pub const SHARE: char = '\u{E72D}';
-    pub const SAVE: char = '\u{E74E}';
-    pub const DELETE: char = '\u{E74D}';
-    pub const UNDO: char = '\u{E7A7}';
-    pub const BACK: char = '\u{E72B}';
-    pub const SETTINGS: char = '\u{E713}';
-    pub const HISTORY: char = '\u{E81C}';
-    pub const APPS: char = '\u{E765}';
-    pub const LANGUAGE: char = '\u{E774}';
-    pub const DOWNLOAD: char = '\u{E896}';
-    pub const CANCEL: char = '\u{E711}';
-    pub const DOWN: char = '\u{E70D}';
-    pub const UP: char = '\u{E70E}';
-    pub const SEND: char = '\u{E724}';
-    pub const STAR: char = '\u{E734}';
-    pub const STARRED: char = '\u{E735}';
+    pub use crate::icons::*;
+    pub use crate::icons::{
+        ARROW_BACK as BACK, CLOSE as CANCEL, CONTENT_COPY as COPY, DELETE_SWEEP as CLEAR, EXPAND_LESS as UP,
+        EXPAND_MORE as DOWN, SAVE_ALT as SAVE, TRANSLATE as LANGUAGE,
+    };
 }
 
 /// One frame being drawn.
@@ -74,7 +60,7 @@ impl Frame<'_> {
     }
 
     /// A round button with an icon.
-    pub fn round(&mut self, glyph: char, x: f32, y: f32, radius: f32, tint: crate::gfx::Color, enabled: bool, act: impl Fn(&mut App) + 'static) {
+    pub fn round(&mut self, glyph: &'static [f32], x: f32, y: f32, radius: f32, tint: crate::gfx::Color, enabled: bool, act: impl Fn(&mut App) + 'static) {
         let r = Rect::new(x - radius, y - radius, radius * 2.0, radius * 2.0);
         self.p.circle(x, y, radius, self.t.high.alpha(if enabled { 1.0 } else { 0.5 }));
         self.p.icon(glyph, r, radius * 0.85, tint.alpha(if enabled { 1.0 } else { 0.35 }));
@@ -112,7 +98,9 @@ fn header(app: &App, f: &mut Frame) {
         } else {
             f.p.fill(knob, 13.0, WHITE.alpha(0.18));
         }
-        f.p.circle(if on { knob.right() - 13.0 } else { knob.x + 13.0 }, cy, 9.0, WHITE);
+        let at = if on { knob.right() - 13.0 } else { knob.x + 13.0 };
+        f.p.circle(at, cy, 11.0, if on { WHITE } else { rgb(0x787E9C) });
+        f.p.icon(icon::KEYBOARD, Rect::new(at - 8.0, cy - 8.0, 16.0, 16.0), 13.0, INK);
         f.on(knob.inset(-6.0, -8.0), |app| {
             let on = !app.settings.typing_on;
             app.update(|s| s.typing_on = on);
@@ -139,8 +127,19 @@ fn header(app: &App, f: &mut Frame) {
     }
     if app.screen != Screen::Settings {
         let gear = Rect::new(r.right() - 48.0, cy - 20.0, 40.0, 40.0);
-        f.p.icon(icon::SETTINGS, gear, 18.0, WHITE);
+        faders(f, gear.x + gear.w / 2.0, cy);
         f.on(gear, |app| app.go(Screen::Settings));
+    }
+}
+
+/// The Android settings button: three little faders.
+fn faders(f: &Frame, x: f32, y: f32) {
+    for (i, at) in [0.7, 0.3, 0.55].into_iter().enumerate() {
+        let line = y - 6.5 + 6.5 * i as f32;
+        f.p.line((x - 9.0, line), (x + 9.0, line), 2.0, WHITE);
+        let knob = x - 9.0 + 18.0 * at;
+        f.p.circle(knob, line, 3.8, INK);
+        f.p.circle(knob, line, 2.6, NEON[0]);
     }
 }
 
@@ -295,7 +294,7 @@ fn home(app: &App, f: &mut Frame, body: Rect) {
         let (owner, value) = (app.hwnd, app.text.clone());
         app.deferred.push(Box::new(move || win::save_text(owner, &value)));
     });
-    f.round(icon::DELETE, cx + 150.0, cy + 18.0, 22.0, RED, has, |app| {
+    f.round(icon::CLEAR, cx + 150.0, cy + 18.0, 22.0, RED, has, |app| {
         app.set_text(String::new());
         app.say("Cleared. Undo brings it back.");
     });

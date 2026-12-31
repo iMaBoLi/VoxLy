@@ -131,7 +131,7 @@ pub fn history(app: &App, f: &mut Frame, x: f32, y: f32, w: f32) -> f32 {
         f.text(&ago(entry.time), Rect::new(x + 16.0, row - 12.0, 120.0, 24.0), style(12.0, t.muted));
         let time = entry.time;
         let at = move |app: &App| app.history.iter().position(|e| e.time == time);
-        let star = if entry.pinned { (icon::STARRED, t.main) } else { (icon::STAR, t.outline) };
+        let star = if entry.pinned { (icon::STAR, t.main) } else { (icon::STAR, t.outline) };
         f.round(star.0, card.right() - 112.0, row, 18.0, star.1, true, move |app| {
             if let Some(i) = at(app) {
                 app.history[i].pinned = !app.history[i].pinned;

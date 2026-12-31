@@ -12,7 +12,7 @@
 
 <p align="center">
   <b>Offline speech-to-text for Android and Windows. Speak, and it types.</b><br>
-  <a href="https://github.com/iMaBoLi/VoxLy/releases/latest">Download for Android or Windows</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/iMaBoLi/VoxLy/releases/latest">Releases</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ## What is VoxLy?
@@ -25,7 +25,7 @@ A speech-to-text app for Android and Windows, powered by [TinyASR](https://huggi
 
 ## Download
 
-Get both from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest):
+Released versions are on the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest). Version 0.4.0, with the Windows app, is not released yet: build it with [`build.cmd`](#build-from-source), which saves both files to the Desktop:
 
 | System | File | Needs |
 |---|---|---|
@@ -51,7 +51,7 @@ Get both from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/late
 
 ## Install on Android
 
-1. Download the APK from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest) and install it.
+1. Install the APK.
 2. Open the app and download a language model (about 30 to 40 MB). This is the only time internet is needed.
 3. Allow the microphone and speak.
 
@@ -59,7 +59,7 @@ Get both from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/late
 
 New in 0.4.0: a native app written in Rust, drawn directly with Windows' own Direct2D. No Java, no emulation, no installer: one `.exe` of about 2 MB (the language model is downloaded separately).
 
-1. Download the `.exe` from the [releases page](https://github.com/iMaBoLi/VoxLy/releases/latest) and run it. It is not code-signed, so SmartScreen may warn you: choose **More info → Run anyway**.
+1. Run the `.exe`. It is not code-signed, so SmartScreen may warn you: choose **More info → Run anyway**.
 2. Download a language inside the app. This is the only time internet is needed.
 3. Pick your microphone in **Settings → Microphone** and speak.
 
@@ -132,4 +132,4 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 
 ## License
 
-GPL-3.0 (see [LICENSE](LICENSE)). [tinyasr](https://github.com/dkaraush/tinyasr) is included in `native/tinyasr/` under the same license. Vazirmatn font: [SIL OFL](docs/OFL-Vazirmatn.txt).
+GPL-3.0 (see [LICENSE](LICENSE)). [tinyasr](https://github.com/dkaraush/tinyasr) is included in `native/tinyasr/` under the same license. Vazirmatn font: [SIL OFL](docs/OFL-Vazirmatn.txt). Icons: [Material Icons](https://github.com/google/material-design-icons), Apache-2.0.

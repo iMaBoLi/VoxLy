@@ -7,6 +7,7 @@ mod catalog;
 mod edits;
 mod engine;
 mod gfx;
+mod icons;
 mod keys;
 mod layer;
 mod loopback;

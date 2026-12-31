@@ -149,11 +149,10 @@ pub struct Style {
     pub wrap: bool,
     /// Line height as a multiple of the size; 0 keeps the font's own.
     pub line: f32,
-    pub icon: bool,
 }
 
 pub const fn style(size: f32, color: Color) -> Style {
-    Style { size, color, bold: false, align: Align::Start, wrap: false, line: 0.0, icon: false }
+    Style { size, color, bold: false, align: Align::Start, wrap: false, line: 0.0 }
 }
 
 impl Style {
@@ -201,14 +200,14 @@ impl Gfx {
     /// Text laid out in a box `width` wide and `height` high.
     pub fn layout(&self, text: &str, s: Style, width: f32, height: f32) -> Result<IDWriteTextLayout> {
         let weight = if s.bold { DWRITE_FONT_WEIGHT_BOLD } else { DWRITE_FONT_WEIGHT_NORMAL };
-        let family = HSTRING::from(if s.icon { "Segoe MDL2 Assets" } else { "Vazirmatn" });
-        let collection: Option<IDWriteFontCollection> = if s.icon { None } else { Some(self.fonts.cast()?) };
+        let family = HSTRING::from("Vazirmatn");
+        let collection: IDWriteFontCollection = self.fonts.cast()?;
         let text: Vec<u16> = text.encode_utf16().collect();
         // Safety: COM calls with valid arguments.
         unsafe {
             let format = self.write.CreateTextFormat(
                 &family,
-                collection.as_ref(),
+                &collection,
                 weight,
                 DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,
@@ -324,7 +323,7 @@ impl Painter<'_> {
         let Ok(layout) = self.gfx.layout(text, s, r.w, r.h) else { return };
         // Safety: live layout.
         unsafe {
-            if !s.icon && rtl(text) {
+            if rtl(text) {
                 let _ = layout.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
             }
             if !s.wrap {
@@ -352,11 +351,56 @@ impl Painter<'_> {
         }
     }
 
-    /// A Segoe MDL2 glyph centred in `r`.
-    pub fn icon(&self, glyph: char, r: Rect, size: f32, color: Color) {
-        let mut s = style(size, color).center();
-        s.icon = true;
-        self.text(&glyph.to_string(), r, s);
+    /// An icon of `icons.rs` centred in `r`; `size` is the height of what it draws, roughly a letter's.
+    pub fn icon(&self, icon: &[f32], r: Rect, size: f32, color: Color) {
+        // The outlines leave a margin of about a tenth on each side of their 24 by 24 grid.
+        let scale = size * 1.2 / 24.0;
+        let (left, top) = (r.x + r.w / 2.0 - 12.0 * scale, r.y + r.h / 2.0 - 12.0 * scale);
+        let (Some(brush), Ok(path)) = (self.solid(color), self.path(icon, |x, y| point(left + x * scale, top + y * scale))) else { return };
+        // Safety: live geometry and brush.
+        unsafe { self.rt.FillGeometry(&path, &brush, None) }
+    }
+
+    fn path(&self, commands: &[f32], at: impl Fn(f32, f32) -> D2D_POINT_2F) -> Result<ID2D1PathGeometry> {
+        // Safety: every figure is begun and ended, and the sink closed, before the path is used.
+        unsafe {
+            let path = self.gfx.d2d.CreatePathGeometry()?;
+            let sink = path.Open()?;
+            sink.SetFillMode(D2D1_FILL_MODE_WINDING);
+            let mut open = false;
+            let mut rest = commands;
+            while let Some((&command, c)) = rest.split_first() {
+                let used = match command as u8 {
+                    0 => {
+                        if open {
+                            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+                        }
+                        sink.BeginFigure(at(c[0], c[1]), D2D1_FIGURE_BEGIN_FILLED);
+                        open = true;
+                        2
+                    }
+                    1 => {
+                        sink.AddLine(at(c[0], c[1]));
+                        2
+                    }
+                    2 => {
+                        sink.AddBezier(&D2D1_BEZIER_SEGMENT { point1: at(c[0], c[1]), point2: at(c[2], c[3]), point3: at(c[4], c[5]) });
+                        6
+                    }
+                    _ => {
+                        sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+                        open = false;
+                        0
+                    }
+                };
+                rest = &c[used..];
+            }
+            if open {
+                sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+            }
+            sink.Close()?;
+            Ok(path)
+        }
     }
 
     pub fn clip(&self, r: Rect) {

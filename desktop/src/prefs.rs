@@ -32,7 +32,7 @@ fn range(title: &'static str, shown: String, value: f32, min: f32, max: f32, ste
     Row::Range(title, shown, value, Slide { track: Rect::default(), min, max, step, set })
 }
 
-fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
+fn sections(app: &App) -> Vec<(&'static str, &'static [f32], Color, Vec<Row>)> {
     use Row::*;
     let s = &app.settings;
     let text = |v: &str| v.to_string();
@@ -51,7 +51,7 @@ fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
             Edit("Send phrase", "Say it at the end, then pause. Pick words you rarely use.", Field::SendPhrase, s.send_phrase.clone(), false),
             range("Wait before sending", format!("{:.1} s", s.send_delay), s.send_delay, 0.5, 3.0, 0.1, |s, v| s.send_delay = v),
         ]),
-        ("Recognition", '\u{E9D9}', violet, vec![
+        ("Recognition", icon::GRAPHIC_EQ, violet, vec![
             Choices("Accuracy", "Best listens most carefully. Fast is for slow computers.", [("fast", "Fast"), ("balanced", "Balanced"), ("best", "Best")]
                 .map(|(v, n)| pick(n, &s.accuracy, text(v), |s, v| s.accuracy = v)).into()),
             Choices("Processor cores", "Auto suits most computers.", cores.map(|(v, n)| pick(n, &s.threads, v, |s, v| s.threads = v)).into()),
@@ -67,7 +67,7 @@ fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
             Choices("Stop by itself after silence", "Not used in other apps while they listen automatically.", [(0, "Never"), (3, "3 s"), (6, "6 s"), (15, "15 s")]
                 .map(|(v, n)| pick(n, &s.stop_after, v, |s, v| s.stop_after = v)).into()),
         ]),
-        ("Text", '\u{E8D2}', cyan, vec![
+        ("Text", icon::TEXT_FIELDS, cyan, vec![
             Toggle("Voice commands", "Say \"new line\", \"new paragraph\" or \"question mark\" (Persian too).", s.voice_commands, |s| s.voice_commands = !s.voice_commands),
             Toggle("Punctuation", "Full stops, commas and question marks.", s.punctuation, |s| s.punctuation = !s.punctuation),
             Toggle("Persian letters", "Writes ی and ک, not the Arabic forms.", s.persian_letters, |s| s.persian_letters = !s.persian_letters),
@@ -76,7 +76,7 @@ fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
             Edit("Replacements", "One per line: heard = written", Field::Replacements, s.replacements.clone(), true),
             Toggle("Each recording on a new line", "", s.new_line, |s| s.new_line = !s.new_line),
         ]),
-        ("Recording", '\u{E7C8}', RED, vec![
+        ("Recording", icon::FIBER_MANUAL_RECORD, RED, vec![
             Toggle("Write the PC's sound too", "Videos and music playing on this PC, written along with your voice.", s.system_sound, |s| s.system_sound = !s.system_sound),
             Toggle("Keep screen on", "", s.keep_screen_on, |s| s.keep_screen_on = !s.keep_screen_on),
             Toggle("Copy automatically", "Copies the text when a recording ends.", s.auto_copy, |s| s.auto_copy = !s.auto_copy),
@@ -92,7 +92,7 @@ fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
             range("Floating microphone size", format!("{}%", (s.bubble_scale * 100.0).round()), s.bubble_scale, 0.7, 1.4, 0.05, |s, v| s.bubble_scale = v),
             range("Floating microphone opacity", format!("{}%", (s.bubble_alpha * 100.0).round()), s.bubble_alpha, 0.4, 1.0, 0.05, |s, v| s.bubble_alpha = v),
         ]),
-        ("Look", '\u{E790}', cyan, vec![
+        ("Look", icon::PALETTE, cyan, vec![
             Choices("Theme", "", [("system", "System"), ("light", "Light"), ("dark", "Dark"), ("black", "Black")]
                 .map(|(v, n)| pick(n, &s.theme, text(v), |s, v| s.theme = v)).into()),
             Choices("Colour", "", ACCENTS.iter().map(|a| pick(a.1, &s.accent, text(a.0), |s, v| s.accent = v)).collect()),
@@ -101,7 +101,7 @@ fn sections(app: &App) -> Vec<(&'static str, char, Color, Vec<Row>)> {
             range("Text size", format!("{}", s.font_size.round()), s.font_size, 16.0, 36.0, 1.0, |s, v| s.font_size = v),
             range("Line spacing", format!("{:.1}", s.line_spacing), s.line_spacing, 1.3, 2.4, 0.1, |s, v| s.line_spacing = v),
         ]),
-        ("Data", '\u{E8B7}', violet, vec![
+        ("Data", icon::STORAGE, violet, vec![
             Note("Two clicks, so nothing is lost by accident."),
             Button("history", "Delete recent texts", |app| {
                 app.history.clear();
