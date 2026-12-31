@@ -165,11 +165,5 @@ pub extern "system" fn Java_ir_voxly_app_asr_NativeAsr_pinBigCores(_: JNIEnv, _:
             return big;
         }
     }
-    // Desktop: the physical cores are about half of the logical ones.
-    #[cfg(not(target_os = "android"))]
-    {
-        return (std::thread::available_parallelism().map_or(2, |n| n.get()) / 2).clamp(1, 4) as jint;
-    }
-    #[allow(unreachable_code)]
     0
 }

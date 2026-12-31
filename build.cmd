@@ -1,6 +1,6 @@
 <# :
 @echo off
-rem VoxLy builder: makes the Android APK and the Windows installer and puts both on the Desktop.
+rem VoxLy builder: makes the Android APK and the Windows app and puts both on the Desktop.
 set "VOXLY=%~dp0"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "iex (Get-Content -Raw -Encoding UTF8 -LiteralPath '%~f0')"
 pause
@@ -139,12 +139,12 @@ try {
     $apk = "$desktop\VoxLy-$version.apk"
     Copy-Item "$repo\app\build\outputs\apk\release\app-release.apk" $apk -Force
 
-    Step '5/5 Windows installer'
+    Step '5/5 Windows app'
     Remove-Item Env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER
-    Run $gradle -p "$repo\desktop" @options packageExe
+    Push-Location "$repo\desktop"
+    try { Retry cargo build --release } finally { Pop-Location }
     $exe = "$desktop\VoxLy-$version-windows-x64.exe"
-    Copy-Item (Get-ChildItem "$repo\desktop\build\compose\binaries\main\exe\*.exe" |
-        Sort-Object LastWriteTime | Select-Object -Last 1).FullName $exe -Force
+    Copy-Item "$repo\desktop\target\release\voxly.exe" $exe -Force
 
     Write-Host "`nDone:`n  $apk`n  $exe" -ForegroundColor Green
 }
