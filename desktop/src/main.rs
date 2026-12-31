@@ -6,6 +6,7 @@ mod catalog;
 mod edits;
 mod engine;
 mod gfx;
+mod screens;
 mod settings;
 mod store;
 mod text;
@@ -91,6 +92,7 @@ impl Ui {
         }
         let Some(target) = self.target.clone() else { return Ok(()) };
         let rt: ID2D1RenderTarget = target.cast()?;
+        let again;
         // Safety: drawing happens between BeginDraw and EndDraw.
         let (boxes, result) = unsafe {
             let _ = target.Resize(&size);
@@ -105,9 +107,11 @@ impl Ui {
                 hits: Vec::new(),
                 slides: Vec::new(),
                 boxes: Vec::new(),
+                again: false,
             };
             ui::draw(&mut self.app, &mut frame);
-            let ui::Frame { hits, slides, boxes, .. } = frame;
+            let ui::Frame { hits, slides, boxes, again: more, .. } = frame;
+            again = more;
             self.app.hits = hits;
             self.app.slides = slides;
             (boxes, rt.EndDraw(None, None))
@@ -125,6 +129,12 @@ impl Ui {
             Field::Search => search.clone(),
             Field::Practice => practice.clone(),
         });
+        if again {
+            // Safety: a live window.
+            unsafe {
+                let _ = PostMessageW(hwnd, WM_APP, WPARAM(0), LPARAM(0));
+            }
+        }
         Ok(())
     }
 

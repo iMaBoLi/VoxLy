@@ -3,7 +3,7 @@
 use crate::app::{Action, App, Screen, Slide};
 use crate::edits::{Field, Placed};
 use crate::gfx::{rtl, style, Painter, Rect, Style, Theme, INK, RED, WHITE};
-use crate::{text, win};
+use crate::{screens, text, win};
 use std::rc::Rc;
 use windows::Win32::Graphics::DirectWrite::*;
 
@@ -42,6 +42,8 @@ pub struct Frame<'a> {
     pub hits: Vec<(Rect, Action)>,
     pub slides: Vec<Slide>,
     pub boxes: Vec<Placed>,
+    /// Draw another frame.
+    pub again: bool,
 }
 
 impl Frame<'_> {
@@ -166,7 +168,7 @@ pub fn draw(app: &mut App, f: &mut Frame) {
     let body = Rect::new(16.0, 76.0, f.w - 32.0, f.h - 76.0);
     match app.screen {
         Screen::Home => home(app, f, body),
-        _ => {}
+        screen => scrolled(app, f, body, screen),
     }
 
     f.view = Rect::new(0.0, 0.0, f.w, f.h);
@@ -179,6 +181,27 @@ pub fn draw(app: &mut App, f: &mut Frame) {
         } else {
             app.toast = None;
         }
+    }
+}
+
+/// A screen that scrolls under the header.
+fn scrolled(app: &mut App, f: &mut Frame, body: Rect, screen: Screen) {
+    let most = (app.content_height - app.view_height).max(0.0);
+    let at = app.scroll.get(&screen).copied().unwrap_or(0.0).min(most);
+    f.view = body;
+    f.p.clip(body);
+    let (x, y, w) = (body.x, body.y + 4.0 - at, body.w);
+    let end = match screen {
+        Screen::Models => screens::models(app, f, x, y, w),
+        Screen::History => screens::history(app, f, x, y, w),
+        _ => y,
+    };
+    f.p.unclip();
+    let height = end + at - body.y + 16.0;
+    // The first frame of a screen does not know its height yet: draw once more.
+    if height != app.content_height || body.h != app.view_height {
+        (app.content_height, app.view_height) = (height, body.h);
+        f.again = true;
     }
 }
 
