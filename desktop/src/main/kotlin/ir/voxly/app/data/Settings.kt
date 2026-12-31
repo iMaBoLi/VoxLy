@@ -37,7 +37,7 @@ data class Settings(
     // Other apps
     val typingOn: Boolean = true,
     val autoListen: Boolean = true,
-    val alwaysBubble: Boolean = false,
+    val alwaysBubble: Boolean = true,
     val spaceAfter: Boolean = false,
     val bubbleScale: Float = 1f,
     val bubbleAlpha: Float = 1f,
