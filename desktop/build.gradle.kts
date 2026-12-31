@@ -52,7 +52,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe)
             packageName = "VoxLy"
-            packageVersion = "0.3.0"
+            packageVersion = "0.4.0"
             modules("java.desktop")
             appResourcesRootDir.set(layout.buildDirectory.dir("native"))
             windows {
