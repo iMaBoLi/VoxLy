@@ -14,6 +14,7 @@ val shared by tasks.registering(Sync::class) {
             "**/asr/Transcript.kt", "**/data/History.kt", "**/data/Palette.kt", "**/models/*.kt",
             "**/overlay/AutoListen.kt",
             "**/ui/Kit.kt", "**/ui/Logo.kt", "**/ui/Aurora.kt", "**/ui/Stage.kt", "**/ui/Voice.kt", "**/ui/Header.kt",
+            "**/ui/ModelsScreen.kt",
         )
     }
     into(layout.buildDirectory.dir("shared"))

@@ -60,6 +60,7 @@ fun App(vm: MainViewModel, nav: MutableState<Screen>) {
             ) { shown ->
                 when (shown) {
                     Screen.Home -> HomeScreen(vm, padding, snackbar, open = { screen = it })
+                    Screen.Models -> ModelsScreen(vm, padding)
                     else -> {}
                 }
             }
